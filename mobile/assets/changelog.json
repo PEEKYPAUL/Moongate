@@ -1,5 +1,11 @@
 [
   {
+    "version": "v0.9.85",
+    "bullets": [
+      "The Start a print list now shows how each file's last print ended: a tick for printed, a cross for cancelled and a warning for failed, as Mainsail does"
+    ]
+  },
+  {
     "version": "v0.9.84",
     "bullets": [
       "Mainsail and Fluidd on the same printer: a new button on the printer page switches between them, at home and away, and the app remembers your pick per printer (needs plugin 0.6.32)",

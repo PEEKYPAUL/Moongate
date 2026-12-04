@@ -2,6 +2,10 @@
 
 What changed in each Moongate release, newest first, in plain language. The full technical write-up of every change is in the pull request that shipped it (linked from each GitHub release) and in the commit history.
 
+## v0.9.85
+
+- The Start a print list now shows how each file's last print ended: a tick for printed, a cross for cancelled and a warning for failed, as Mainsail does
+
 ## v0.9.84
 
 - Mainsail and Fluidd on the same printer: a new button on the printer page switches between them, at home and away, and the app remembers your pick per printer (needs plugin 0.6.32)

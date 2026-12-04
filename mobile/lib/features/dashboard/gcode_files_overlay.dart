@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/plugin_version.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/print_history.dart';
 import '../../models/printer_config.dart';
 import '../../models/temp_watch.dart';
 import '../../services/print_control_service.dart';
@@ -66,6 +67,13 @@ class _GcodeFilesSheetState extends State<_GcodeFilesSheet> {
   int? _queueCount;
   bool _queueing = false;
 
+  /// How each file's most recent job ended, from Moonraker's job history
+  /// (v0.9.85): drives the small printed / cancelled / failed mark before the
+  /// file name. Null until the answer lands (or when every path failed), and
+  /// a file with no history simply has no entry - rows render without a mark
+  /// either way, so the list never waits on this.
+  Map<String, PrintOutcome>? _outcomes;
+
   @override
   void initState() {
     super.initState();
@@ -73,6 +81,13 @@ class _GcodeFilesSheetState extends State<_GcodeFilesSheet> {
     _future = _control.listGcodes();
     _control.queueStatus().then((q) {
       if (mounted && q != null) setState(() => _queueCount = q.count);
+    });
+    _loadOutcomes();
+  }
+
+  void _loadOutcomes() {
+    _control.fetchLastOutcomes().then((o) {
+      if (mounted && o != null) setState(() => _outcomes = o);
     });
   }
 
@@ -92,11 +107,14 @@ class _GcodeFilesSheetState extends State<_GcodeFilesSheet> {
     ));
   }
 
-  void _reload() => setState(() {
-        _selected = null;
-        _thumbs.clear();
-        _future = _control.listGcodes();
-      });
+  void _reload() {
+    setState(() {
+      _selected = null;
+      _thumbs.clear();
+      _future = _control.listGcodes();
+    });
+    _loadOutcomes();
+  }
 
   Future<Uint8List?> _thumb(GcodeFile f, GcodeListing listing) =>
       _thumbs.putIfAbsent(
@@ -343,14 +361,31 @@ class _GcodeFilesSheetState extends State<_GcodeFilesSheet> {
                             child: _GcodeThumb(future: _thumb(f, listing)),
                           ),
                         ),
-                        title: Text(
-                          f.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          // Down from ListTile's default 16px titleMedium to a
-                          // more refined 14px medium for the file name.
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w500),
+                        title: Row(
+                          children: [
+                            // v0.9.85: how this file's last print ended -
+                            // the tile badge's own glyphs and colours
+                            // (Done / Cancelled / Error), so the mark reads
+                            // the same here as on the dashboard. No entry =
+                            // never printed (or no history yet) = no mark.
+                            if (_outcomes?[f.path] case final outcome?)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 5),
+                                child: _OutcomeMark(outcome: outcome),
+                              ),
+                            Expanded(
+                              child: Text(
+                                f.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                // Down from ListTile's default 16px
+                                // titleMedium to a more refined 14px medium
+                                // for the file name.
+                                style: theme.textTheme.bodyMedium
+                                    ?.copyWith(fontWeight: FontWeight.w500),
+                              ),
+                            ),
+                          ],
                         ),
                         subtitle: Text(
                           _subtitle(context, f),
@@ -710,6 +745,32 @@ class _StartPrintDialogState extends State<_StartPrintDialog> {
           child: Text(l.gcodeStartAction),
         ),
       ],
+    );
+  }
+}
+
+/// The small mark before a file name for how its most recent job ended
+/// (v0.9.85): the same glyph + colour trio the tile's idle row uses for Done /
+/// Cancelled / Error, with that row's words as the tooltip, so nothing new
+/// enters the icon set or the string tables. Sized to the 14 px file name.
+class _OutcomeMark extends StatelessWidget {
+  final PrintOutcome outcome;
+  const _OutcomeMark({required this.outcome});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final (label, icon, color) = switch (outcome) {
+      PrintOutcome.completed =>
+          (l.tilePrintComplete,  AppIcons.check_circle_outline, Colors.teal),
+      PrintOutcome.cancelled =>
+          (l.tilePrintCancelled, AppIcons.cancel_outlined,      Colors.blueGrey),
+      PrintOutcome.failed    =>
+          (l.tilePrinterError,   AppIcons.error_outline,        Colors.red),
+    };
+    return Tooltip(
+      message: label,
+      child: Icon(icon, size: 15, color: color),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../models/print_history.dart';
 import '../models/printer_config.dart';
 import 'lan_discovery_service.dart';
 import 'printer_access_cache.dart';
@@ -1140,6 +1141,38 @@ class PrintControlService {
       }
     });
   }
+
+  // ── Job history: how each file's last print ended (v0.9.85) ───────────────
+
+  /// The outcome of the most recent job per file from Moonraker's job
+  /// history (`/server/history/list`, newest first), keyed by the
+  /// `gcodes`-relative path the file list uses - see [lastOutcomes]. Feeds
+  /// the Start a print sheet's per-row mark (printed / cancelled / failed),
+  /// the same at-a-glance read Mainsail's file list gives.
+  ///
+  /// Same transparent LAN-then-tunnel ladder as the file list, so no plugin
+  /// update; [limit] caps the page - a few hundred jobs covers every file a
+  /// printer realistically still holds. Null when every path failed (the
+  /// sheet then simply shows no marks); an empty map when the printer has no
+  /// history yet.
+  Future<Map<String, PrintOutcome>?> fetchLastOutcomes({int limit = 500}) =>
+      _viaLanThenTunnel<Map<String, PrintOutcome>>(
+          (base, token, isLan) async {
+        try {
+          final uri = Uri.parse(
+              '$base/server/history/list?limit=$limit&order=desc');
+          final resp = await http
+              .get(uri,
+                  headers: isLan ? null : {'Authorization': 'Bearer $token'})
+              .timeout(Duration(seconds: isLan ? 4 : 12));
+          if (resp.statusCode != 200) return null;
+          final jobs = jsonDecode(resp.body)['result']?['jobs'];
+          if (jobs is! List) return null;
+          return lastOutcomes(jobs.whereType<Map<String, dynamic>>());
+        } catch (_) {
+          return null;
+        }
+      });
 
   // ── Print queue (Moonraker's job_queue, v0.9.78) ─────────────────────────
   //
