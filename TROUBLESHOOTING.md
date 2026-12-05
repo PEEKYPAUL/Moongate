@@ -399,6 +399,14 @@ If every **remote (tunnel)** request answers a plain "500 Internal Server Error 
 
 **Fix:** update the plugin to **0.6.21 or newer** (*Mainsail → Machine → Update Manager* - refresh, then update **moongate**; or re-run the installer). Remote access returns as soon as the services restart - no re-pairing and no app update needed.
 
+## The marks before file names in Start a print (v0.9.85+)
+
+A small tick, cross or warning before a file's name is how its **most recent** print ended: printed, cancelled or failed (a Klipper shutdown or a print cut short by a restart counts as failed). The app reads it from the printer's own job history, the same record Mainsail's file list uses; hold the mark for its meaning.
+
+- **A file has no mark.** It has never been printed on this printer, or the printer's history has been cleared (Mainsail → History → delete), or the history has not answered yet (the list never waits for it; reopen the list). A print that is running right now keeps the mark of the print before it until it finishes.
+- **The mark is from an older print than I expected.** The history is per printer and per file name; a file re-uploaded under a new name starts with no mark, and the same name in a different folder is a different file.
+- **Direct (LAN/VPN) and third-party printers** show the marks too: the history comes straight from Moonraker, nothing goes through the cloud.
+
 ## The print queue (v0.9.78+)
 
 The queue button on a file in **Start a print** adds it to Moonraker's print queue (the same queue Mainsail shows); the **Queue** chip there, or in the Single-printer dashboard's tool row, opens the queue sheet; a tile shows **Next: file** once something is queued.
