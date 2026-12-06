@@ -1847,6 +1847,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Nascondi le macchine offline dalla notifica di stato';
 
   @override
+  String get notifActiveOnlyTitle => 'Mostra solo le stampe attive';
+
+  @override
+  String get notifActiveOnlySubtitle =>
+      'Nascondi le stampanti Pronta o Inattiva dalla notifica di stato';
+
+  @override
   String get notifPollIntervalTitle => 'Frequenza di aggiornamento';
 
   @override

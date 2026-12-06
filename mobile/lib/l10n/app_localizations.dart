@@ -3328,6 +3328,18 @@ abstract class AppLocalizations {
   /// **'Hide offline machines from the status notification'**
   String get notifOnlineOnlySubtitle;
 
+  /// Drawer toggle under Print notifications: hide printers that read Ready or Idle from the persistent status notification, so only printers that are printing, heating, paused, in error or starting up are listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only active prints'**
+  String get notifActiveOnlyTitle;
+
+  /// Subtitle under the 'Show only active prints' drawer toggle. 'Ready' and 'Idle' are the roster's own status words (printStatusReady / printStatusIdle).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide Ready and Idle printers from the status notification'**
+  String get notifActiveOnlySubtitle;
+
   /// Heading above the print-notification poll-interval picker (5s / 10s / 15s / 30s / 1m).
   ///
   /// In en, this message translates to:

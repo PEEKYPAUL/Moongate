@@ -566,6 +566,8 @@
   "printNotifNoneOnline": "Nessuna stampante online",
   "notifOnlineOnlyTitle": "Mostra solo dispositivi online",
   "notifOnlineOnlySubtitle": "Nascondi le macchine offline dalla notifica di stato",
+  "notifActiveOnlyTitle": "Mostra solo le stampe attive",
+  "notifActiveOnlySubtitle": "Nascondi le stampanti Pronta o Inattiva dalla notifica di stato",
   "notifPollIntervalTitle": "Frequenza di aggiornamento",
   "printAlertReady": "Stampante pronta",
   "printAlertPaused": "Stampa in pausa",

@@ -479,6 +479,7 @@ class _PrintTaskHandler extends TaskHandler {
         prefs.getString(kNotifFieldsEnabledKey),
       );
       final onlineOnly = prefs.getBool(kNotifOnlineOnlyKey) ?? false;
+      final activeOnly = prefs.getBool(kNotifActiveOnlyKey) ?? false;
       // Local-only mode (the dashboard's cloud toggle): background monitoring
       // is LAN-only too - the tunnel base and its reachability probe are
       // skipped in _poll, so a printer with no LAN answer reads Offline. The
@@ -540,12 +541,20 @@ class _PrintTaskHandler extends TaskHandler {
       await _publishWidget(sorted, monitoring: true);
 
       // "Show only online devices": drop offline / shut-down printers from the
-      // roster (the foreground service keeps running - this is display-only).
-      final shown =
-          onlineOnly ? [for (final e in sorted) if (!_isOffline(e.$2)) e] : sorted;
+      // roster; "Show only active prints" (v0.9.86) drops the Ready / Idle rows
+      // too, so a finished print leaves the bar the moment it completes. The
+      // foreground service keeps running - both filters are display-only.
+      final shown = [
+        for (final e in sorted)
+          if (!(onlineOnly && _isOffline(e.$2)) &&
+              !(activeOnly && _isIdleRow(e.$2)))
+            e,
+      ];
 
       await _updatePersistent(shown,
-          noneOnline: onlineOnly && shown.isEmpty && printers.isNotEmpty);
+          noneOnline: (onlineOnly || activeOnly) &&
+              shown.isEmpty &&
+              printers.isNotEmpty);
 
       // A "Finished" card that's vanished from the shade since a prior tick was
       // swiped away or cleared via its ✕ action - treat that as the user
@@ -576,6 +585,12 @@ class _PrintTaskHandler extends TaskHandler {
   /// A roster entry that renders as "Offline": unreachable (null poll) or a
   /// shut-down Klipper. The "show only online devices" filter hides these.
   static bool _isOffline(_Poll? s) => s == null || s.state == 'shutdown';
+
+  /// A roster entry that renders as "Ready" or "Idle": the "show only active
+  /// prints" filter hides these (rule in hidesWhenActiveOnly; a warming
+  /// printer reads "Heating" and stays).
+  bool _isIdleRow(_Poll? s) =>
+      s != null && hidesWhenActiveOnly(s.state, heating: _warming(s));
 
   /// Roster order: by [_rank] when [autoArrange] is on (stable within a tier),
   /// else the registry's own order, which is the dashboard's manual order.

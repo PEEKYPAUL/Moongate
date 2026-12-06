@@ -566,6 +566,8 @@
   "printNotifNoneOnline": "Aucune imprimante en ligne",
   "notifOnlineOnlyTitle": "Afficher uniquement les appareils en ligne",
   "notifOnlineOnlySubtitle": "Masquer les machines hors ligne de la notification d'état",
+  "notifActiveOnlyTitle": "Afficher uniquement les impressions en cours",
+  "notifActiveOnlySubtitle": "Masquer les imprimantes Prête ou Inactive de la notification d'état",
   "notifPollIntervalTitle": "Fréquence de mise à jour",
   "printAlertReady": "Imprimante prête",
   "printAlertPaused": "Impression en pause",

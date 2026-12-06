@@ -555,6 +555,8 @@
   "printNotifNoneOnline": "Nenhuma impressora online",
   "notifOnlineOnlyTitle": "Mostrar apenas dispositivos online",
   "notifOnlineOnlySubtitle": "Oculte máquinas offline da notificação de status",
+  "notifActiveOnlyTitle": "Mostrar apenas impressões ativas",
+  "notifActiveOnlySubtitle": "Ocultar impressoras Pronta ou Inativa da notificação de estado",
   "notifPollIntervalTitle": "Frequência de atualização",
   "notifContentTitle": "Conteúdo da notificação",
   "notifContentSubtitle": "Escolha e reordene o que é mostrado",

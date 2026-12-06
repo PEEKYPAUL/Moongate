@@ -1842,6 +1842,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Offline-Geräte aus der Statusbenachrichtigung ausblenden';
 
   @override
+  String get notifActiveOnlyTitle => 'Nur aktive Drucke anzeigen';
+
+  @override
+  String get notifActiveOnlySubtitle =>
+      'Drucker im Zustand Bereit oder Inaktiv aus der Statusbenachrichtigung ausblenden';
+
+  @override
   String get notifPollIntervalTitle => 'Aktualisierungsintervall';
 
   @override

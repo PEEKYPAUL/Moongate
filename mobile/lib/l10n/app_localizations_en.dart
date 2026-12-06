@@ -1815,6 +1815,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Hide offline machines from the status notification';
 
   @override
+  String get notifActiveOnlyTitle => 'Show only active prints';
+
+  @override
+  String get notifActiveOnlySubtitle =>
+      'Hide Ready and Idle printers from the status notification';
+
+  @override
   String get notifPollIntervalTitle => 'Update frequency';
 
   @override

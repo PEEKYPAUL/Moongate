@@ -1855,6 +1855,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Masquer les machines hors ligne de la notification d\'état';
 
   @override
+  String get notifActiveOnlyTitle =>
+      'Afficher uniquement les impressions en cours';
+
+  @override
+  String get notifActiveOnlySubtitle =>
+      'Masquer les imprimantes Prête ou Inactive de la notification d\'état';
+
+  @override
   String get notifPollIntervalTitle => 'Fréquence de mise à jour';
 
   @override

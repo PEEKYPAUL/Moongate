@@ -1843,6 +1843,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Oculte máquinas offline da notificação de status';
 
   @override
+  String get notifActiveOnlyTitle => 'Mostrar apenas impressões ativas';
+
+  @override
+  String get notifActiveOnlySubtitle =>
+      'Ocultar impressoras Pronta ou Inativa da notificação de estado';
+
+  @override
   String get notifPollIntervalTitle => 'Frequência de atualização';
 
   @override

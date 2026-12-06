@@ -566,6 +566,8 @@
   "printNotifNoneOnline": "Keine Drucker online",
   "notifOnlineOnlyTitle": "Nur Online-Geräte anzeigen",
   "notifOnlineOnlySubtitle": "Offline-Geräte aus der Statusbenachrichtigung ausblenden",
+  "notifActiveOnlyTitle": "Nur aktive Drucke anzeigen",
+  "notifActiveOnlySubtitle": "Drucker im Zustand Bereit oder Inaktiv aus der Statusbenachrichtigung ausblenden",
   "notifPollIntervalTitle": "Aktualisierungsintervall",
   "printAlertReady": "Drucker bereit",
   "printAlertPaused": "Druck pausiert",

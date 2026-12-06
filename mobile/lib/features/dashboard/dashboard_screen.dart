@@ -613,6 +613,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final printNotifications = ref.watch(printNotificationsEnabledProvider);
     final pollInterval = ref.watch(notifPollIntervalProvider);
     final notifOnlineOnly = ref.watch(notifOnlineOnlyProvider);
+    final notifActiveOnly = ref.watch(notifActiveOnlyProvider);
     final globalPowerButton = ref.watch(globalPowerButtonProvider);
     final showDashboardButtons = ref.watch(dashboardButtonsProvider);
     final showTileEta   = ref.watch(tileEtaProvider);
@@ -1163,6 +1164,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               .ignore();
                         },
                       ),
+                      // Hide Ready / Idle printers too, so only the printers
+                      // doing something stay on the status list (v0.9.86).
+                      SwitchListTile(
+                        dense: true,
+                        secondary: const Icon(AppIcons.filter_alt_outlined),
+                        title: Text(l.notifActiveOnlyTitle),
+                        subtitle: Text(l.notifActiveOnlySubtitle),
+                        value: notifActiveOnly,
+                        onChanged: (v) {
+                          ref.read(notifActiveOnlyProvider.notifier).set(v);
+                          PrintNotificationService.instance
+                              .refreshNow()
+                              .ignore();
+                        },
+                      ),
                       // Edit which fields show in the notification + their order.
                       ListTile(
                         leading: const Icon(AppIcons.format_list_bulleted),
@@ -1510,6 +1526,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     await ref.read(notificationsPausedProvider.notifier).load();
     await ref.read(notificationFieldsProvider.notifier).load();
     await ref.read(notifOnlineOnlyProvider.notifier).load();
+    await ref.read(notifActiveOnlyProvider.notifier).load();
     await ref.read(globalPowerButtonProvider.notifier).load();
     await ref.read(dashboardButtonsProvider.notifier).load();
     await ref.read(tileEtaProvider.notifier).load();

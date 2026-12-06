@@ -1835,6 +1835,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Ukryj maszyny offline z powiadomienia o stanie';
 
   @override
+  String get notifActiveOnlyTitle => 'Pokaż tylko aktywne wydruki';
+
+  @override
+  String get notifActiveOnlySubtitle =>
+      'Ukryj drukarki w stanie Gotowa lub Bezczynna z powiadomienia o stanie';
+
+  @override
   String get notifPollIntervalTitle => 'Częstotliwość aktualizacji';
 
   @override

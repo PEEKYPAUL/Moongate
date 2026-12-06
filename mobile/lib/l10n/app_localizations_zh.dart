@@ -1733,6 +1733,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notifOnlineOnlySubtitle => '在状态通知中隐藏离线设备';
 
   @override
+  String get notifActiveOnlyTitle => '仅显示进行中的打印';
+
+  @override
+  String get notifActiveOnlySubtitle => '在状态通知中隐藏就绪和空闲的打印机';
+
+  @override
   String get notifPollIntervalTitle => '更新频率';
 
   @override

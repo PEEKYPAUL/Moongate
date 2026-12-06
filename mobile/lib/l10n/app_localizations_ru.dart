@@ -1835,6 +1835,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Скрыть офлайн-устройства из уведомления о статусе';
 
   @override
+  String get notifActiveOnlyTitle => 'Показывать только активную печать';
+
+  @override
+  String get notifActiveOnlySubtitle =>
+      'Скрыть принтеры в состоянии Готов или Простой из уведомления о состоянии';
+
+  @override
   String get notifPollIntervalTitle => 'Частота обновления';
 
   @override

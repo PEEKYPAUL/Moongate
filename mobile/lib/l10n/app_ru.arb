@@ -566,6 +566,8 @@
   "printNotifNoneOnline": "Нет принтеров в сети",
   "notifOnlineOnlyTitle": "Показывать только устройства в сети",
   "notifOnlineOnlySubtitle": "Скрыть офлайн-устройства из уведомления о статусе",
+  "notifActiveOnlyTitle": "Показывать только активную печать",
+  "notifActiveOnlySubtitle": "Скрыть принтеры в состоянии Готов или Простой из уведомления о состоянии",
   "notifPollIntervalTitle": "Частота обновления",
   "printAlertReady": "Принтер готов",
   "printAlertPaused": "Печать приостановлена",

@@ -849,6 +849,30 @@ class NotifOnlineOnlyNotifier extends Notifier<bool> {
 final notifOnlineOnlyProvider =
     NotifierProvider<NotifOnlineOnlyNotifier, bool>(NotifOnlineOnlyNotifier.new);
 
+/// When on, the persistent status notification lists only printers that are
+/// doing something (printing, heating, paused, error, starting up) - Ready and
+/// Idle rows are hidden, so a finished print drops off the bar as soon as it
+/// completes. Off by default. Travels in backups. The background isolate reads
+/// the same pref directly (kNotifActiveOnlyKey) - see hidesWhenActiveOnly.
+class NotifActiveOnlyNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    state = prefs.getBool(kNotifActiveOnlyKey) ?? false;
+  }
+
+  Future<void> set(bool enabled) async {
+    state = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(kNotifActiveOnlyKey, enabled);
+  }
+}
+
+final notifActiveOnlyProvider =
+    NotifierProvider<NotifActiveOnlyNotifier, bool>(NotifActiveOnlyNotifier.new);
+
 /// Opt-in loud "Print finished" alert (v0.9.79) - see kNotifFinishedAlertKey.
 /// Off by default; travels in backups. The background isolate reads the same
 /// pref directly, so the switch and the service stay in step.

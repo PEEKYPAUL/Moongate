@@ -566,6 +566,8 @@
   "printNotifNoneOnline": "No hay impresoras en línea",
   "notifOnlineOnlyTitle": "Mostrar solo dispositivos en línea",
   "notifOnlineOnlySubtitle": "Ocultar las máquinas sin conexión de la notificación de estado",
+  "notifActiveOnlyTitle": "Mostrar solo impresiones activas",
+  "notifActiveOnlySubtitle": "Ocultar las impresoras en Listo o Inactivo de la notificación de estado",
   "notifPollIntervalTitle": "Frecuencia de actualización",
   "printAlertReady": "Impresora lista",
   "printAlertPaused": "Impresión en pausa",
