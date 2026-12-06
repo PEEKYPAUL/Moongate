@@ -54,6 +54,7 @@ void main() async {
   await container.read(notifPollIntervalProvider.notifier).load();
   await container.read(notificationFieldsProvider.notifier).load();
   await container.read(notifOnlineOnlyProvider.notifier).load();
+  await container.read(notifActiveOnlyProvider.notifier).load();
   await container.read(notifFinishedAlertProvider.notifier).load();
   await container.read(notifMilestonesProvider.notifier).load();
   await container.read(dashboardBackgroundProvider.notifier).load();

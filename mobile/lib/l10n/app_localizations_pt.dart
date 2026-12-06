@@ -1830,6 +1830,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get printNotifWatching => 'Observando suas impressoras…';
 
   @override
+  String get printNotifWaitingActive =>
+      'A aguardar a atualização de estado das impressoras';
+
+  @override
   String get printNotifNoPrinters => 'Nenhuma impressora';
 
   @override
@@ -1841,6 +1845,13 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get notifOnlineOnlySubtitle =>
       'Oculte máquinas offline da notificação de status';
+
+  @override
+  String get notifActiveOnlyTitle => 'Mostrar apenas impressões ativas';
+
+  @override
+  String get notifActiveOnlySubtitle =>
+      'Ocultar impressoras Pronta ou Inativa da notificação de estado';
 
   @override
   String get notifPollIntervalTitle => 'Frequência de atualização';

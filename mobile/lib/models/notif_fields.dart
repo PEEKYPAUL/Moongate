@@ -20,6 +20,38 @@ const String kNotifFieldsEnabledKey = 'notif_fields_enabled';
 /// (PrintNotificationService). Rides the settings backup.
 const String kNotifOnlineOnlyKey = 'notif_online_only';
 
+/// "Show only active prints" (v0.9.86): the persistent status notification
+/// drops the printers whose row would read Ready or Idle, so only printers
+/// that are doing something stay listed and a finished print leaves the bar
+/// the moment it completes. Display-only - the foreground service keeps
+/// polling every printer. Read by the switch (notifActiveOnlyProvider) and the
+/// background isolate. Offline rows belong to the online-only filter above, so
+/// the two switches combine. Rides the settings backup.
+const String kNotifActiveOnlyKey = 'notif_active_only';
+
+/// True when the roster row for Klipper state [state] is hidden by the "Show
+/// only active prints" filter: the states whose row reads Ready or Idle
+/// (standby, a finished or cancelled print, waiting, anything unknown). A
+/// warming printer ([heating]) reads "Heating" and stays, as do printing,
+/// paused, error and the starting-up states. A null state is an unreachable
+/// printer: its row reads Offline and is the online-only filter's business, so
+/// it is never hidden here.
+bool hidesWhenActiveOnly(String? state, {bool heating = false}) {
+  if (state == null || heating) return false;
+  switch (state) {
+    case 'printing':
+    case 'paused':
+    case 'error':
+    case 'shutdown':
+    case 'startup':
+    case 'starting_up':
+    case 'connecting':
+      return false;
+    default:
+      return true;
+  }
+}
+
 /// The dashboard's "Auto-arrange by status" toggle key. ON (default) re-sorts
 /// by live status so active prints float to the top; OFF freezes the user's
 /// manual drag-to-reorder order. Read by both the dashboard (autoArrangeProvider)
