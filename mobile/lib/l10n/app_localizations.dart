@@ -3304,6 +3304,12 @@ abstract class AppLocalizations {
   /// **'Watching your printers…'**
   String get printNotifWatching;
 
+  /// Persistent notification text when 'Show only active prints' is on and every printer is Ready or Idle, so the list is empty: the bar waits for a print to start.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for printer(s) update status'**
+  String get printNotifWaitingActive;
+
   /// Persistent notification text when no printers are paired.
   ///
   /// In en, this message translates to:
@@ -3327,6 +3333,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide offline machines from the status notification'**
   String get notifOnlineOnlySubtitle;
+
+  /// Drawer toggle under Print notifications: hide printers that read Ready or Idle from the persistent status notification, so only printers that are printing, heating, paused, in error or starting up are listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only active prints'**
+  String get notifActiveOnlyTitle;
+
+  /// Subtitle under the 'Show only active prints' drawer toggle. 'Ready' and 'Idle' are the roster's own status words (printStatusReady / printStatusIdle).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide Ready and Idle printers from the status notification'**
+  String get notifActiveOnlySubtitle;
 
   /// Heading above the print-notification poll-interval picker (5s / 10s / 15s / 30s / 1m).
   ///

@@ -2,6 +2,10 @@
 
 What changed in each Moongate release, newest first, in plain language. The full technical write-up of every change is in the pull request that shipped it (linked from each GitHub release) and in the commit history.
 
+## v0.9.86
+
+- A new switch under Print notifications, Show only active prints, keeps the all-printers status bar to the printers that are printing, heating, paused or in error; a finished print drops off it the moment it completes
+
 ## v0.9.85
 
 - The Start a print list now shows how each file's last print ended: a tick for printed, a cross for cancelled and a warning for failed, as Mainsail does

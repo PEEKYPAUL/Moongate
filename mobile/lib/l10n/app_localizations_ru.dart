@@ -1822,6 +1822,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get printNotifWatching => 'Отслеживание принтеров…';
 
   @override
+  String get printNotifWaitingActive =>
+      'Ожидание обновления состояния принтеров';
+
+  @override
   String get printNotifNoPrinters => 'Нет принтеров';
 
   @override
@@ -1833,6 +1837,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get notifOnlineOnlySubtitle =>
       'Скрыть офлайн-устройства из уведомления о статусе';
+
+  @override
+  String get notifActiveOnlyTitle => 'Показывать только активную печать';
+
+  @override
+  String get notifActiveOnlySubtitle =>
+      'Скрыть принтеры в состоянии Готов или Простой из уведомления о состоянии';
 
   @override
   String get notifPollIntervalTitle => 'Частота обновления';
