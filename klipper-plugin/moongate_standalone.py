@@ -123,7 +123,7 @@ logger = logging.getLogger("moonraker.moongate")
 # Bumped on each release; surfaced in the /status response so the app's bug
 # reports show which plugin a Pi is actually running - the #1 triage blind spot
 # (an old plugin explains most "works on LAN / fails over tunnel" reports).
-MOONGATE_PLUGIN_VERSION = "0.6.32"
+MOONGATE_PLUGIN_VERSION = "0.6.33"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -165,6 +165,16 @@ AVAHI_SERVICE_TEMPLATE = """<?xml version="1.0" standalone='no'?>
 # v0.3.0 talks to one centrally-hosted Supabase project. Override via
 # ~/.config/moongate/config.json if you ever want a self-hosted backend.
 DEFAULT_SUPABASE_URL = "https://wlmmaoupmupbrrkcjglj.supabase.co"
+
+# v0.6.33 (CF Workers Phase 1): heartbeats go to a Cloudflare Worker that does
+# exactly what the printer-heartbeat Edge Function does and writes to the same
+# database (cloudflare/heartbeat-worker). Supabase meters Edge Function calls
+# and heartbeats were ~90 % of them. The Edge Function stays live: a Worker
+# outage or 5xx falls back to it for that beat, and older plugins keep using
+# it. Empty = Supabase only. Used ONLY with the default supabase_url, so a
+# self-hosted backend never sends its heartbeats to our Worker; config.json
+# "heartbeat_url" overrides either way ("" switches the Worker off).
+DEFAULT_HEARTBEAT_URL = ""
 DEFAULT_SUPABASE_ANON_KEY = (
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
     "eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbW1hb3VwbXVwYnJya2NqZ2xqIiwicm9sZSI6"
@@ -634,14 +644,29 @@ class OwnerState:
 # SupabaseClient
 # ═══════════════════════════════════════════════════════════════════════════════
 
+def heartbeat_url_for(cfg: dict) -> str:
+    """Where heartbeats go (see DEFAULT_HEARTBEAT_URL). An explicit
+    config.json "heartbeat_url" wins, "" included; otherwise the Worker only
+    for our own hosted backend, never for a self-hosted supabase_url."""
+    if "heartbeat_url" in cfg:
+        return str(cfg.get("heartbeat_url") or "").strip()
+    if str(cfg.get("supabase_url", "")).rstrip("/") == DEFAULT_SUPABASE_URL:
+        return DEFAULT_HEARTBEAT_URL
+    return ""
+
+
 class SupabaseClient:
     """Synchronous HTTP client for our Edge Function endpoints. Synchronous
     because these calls are rare (pairing + heartbeat) and Moonraker plugins
     can mix sync stdlib calls into async handlers cleanly."""
 
-    def __init__(self, url: str, anon_key: str) -> None:
-        self.url      = url.rstrip("/")
-        self.anon_key = anon_key
+    def __init__(self, url: str, anon_key: str, heartbeat_url: str = "") -> None:
+        self.url           = url.rstrip("/")
+        self.anon_key      = anon_key
+        self.heartbeat_url = (heartbeat_url or "").strip()
+        # Fallbacks taken since start (Worker unreachable / 5xx). Surfaced in
+        # the status macro so a broken Worker shows up without log digging.
+        self.heartbeat_fallbacks = 0
         # Clock delta (local − server) in seconds, taken from the most recent
         # response's Date header. Lets a 401 be explained as clock drift - the
         # usual cause of "everything's running but remote never connects" - rather
@@ -649,7 +674,10 @@ class SupabaseClient:
         self._server_skew: Optional[float] = None
 
     def _post(self, path: str, body: dict, timeout: float = 10.0) -> tuple[int, dict]:
-        full_url = f"{self.url}/functions/v1{path}"
+        return self._post_url(f"{self.url}/functions/v1{path}", path, body, timeout)
+
+    def _post_url(self, full_url: str, label: str, body: dict,
+                  timeout: float = 10.0) -> tuple[int, dict]:
         data     = json.dumps(body).encode()
         req      = urllib.request.Request(
             full_url, data=data, method="POST",
@@ -668,7 +696,7 @@ class SupabaseClient:
                 body_dict = {}
             return exc.code, body_dict
         except Exception as exc:
-            logger.warning("Supabase request %s failed: %s", path, exc)
+            logger.warning("Supabase request %s failed: %s", label, exc)
             return 0, {"error": str(exc)}
 
     def _note_server_date(self, headers: Any) -> None:
@@ -702,12 +730,25 @@ class SupabaseClient:
         timestamp: int,
         signature_b64: str,
     ) -> tuple[int, dict]:
-        return self._post("/printer-heartbeat", {
+        body = {
             "pi_public_key": pi_public_key_b64,
             "tunnel_url":    tunnel_url,
             "timestamp":     timestamp,
             "signature":     signature_b64,
-        })
+        }
+        if self.heartbeat_url:
+            status, answer = self._post_url(
+                self.heartbeat_url, "heartbeat (worker)", body)
+            # 2xx/4xx from the Worker are authoritative (same answers as the
+            # Edge Function). Only "could not reach it" or a server fault
+            # falls back, with the SAME signed payload: the timestamp is still
+            # inside the 60 s replay window seconds later.
+            if status != 0 and status < 500:
+                return status, answer
+            self.heartbeat_fallbacks += 1
+            logger.warning(
+                "Heartbeat Worker answered %s - falling back to Supabase", status)
+        return self._post("/printer-heartbeat", body)
 
     def send_push(
         self,
@@ -2441,6 +2482,7 @@ class MoongatePlugin:
             self.sb        = SupabaseClient(
                 self._config["supabase_url"],
                 self._config["supabase_anon_key"],
+                heartbeat_url_for(self._config),
             )
             self.tunnel_watchdog = (
                 TunnelWatchdog() if self.tunnel_watchdog_enabled else None)
@@ -2916,6 +2958,10 @@ class MoongatePlugin:
             db_lines = describe_db_check(
                 hb_status, hb_body, self.sb.clock_skew_seconds(),
                 paired=self.owner is not None)
+            if self.sb.heartbeat_url:
+                db_lines.append(
+                    "Heartbeat route: Cloudflare Worker"
+                    f" ({self.sb.heartbeat_fallbacks} fallbacks to Supabase)")
             if hb_status in (200, 204) and self.heartbeat is not None \
                     and self.heartbeat.dormant:
                 # The row is back but the loop sits on the 6-hourly dormant

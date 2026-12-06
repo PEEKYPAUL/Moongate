@@ -1,0 +1,35 @@
+name: Deploy heartbeat Worker
+
+# Manual only: Run workflow from the Actions tab. Deploys
+# cloudflare/heartbeat-worker to Cloudflare. Needs two repository secrets:
+#   CLOUDFLARE_API_TOKEN   (Cloudflare "Edit Cloudflare Workers" template)
+#   CLOUDFLARE_ACCOUNT_ID
+# The Worker's own secrets (SUPABASE_SERVICE_ROLE_KEY,
+# MOONGATE_TUNNEL_URL_KEY) live in Cloudflare, set once in the dashboard;
+# a deploy never touches them.
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Test and deploy
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare/heartbeat-worker
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test
+        run: node --experimental-strip-types --test test/
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN:  ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy

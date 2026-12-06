@@ -64,3 +64,24 @@ jobs:
 
       - name: Lint klipper-plugin
         run: ruff check klipper-plugin/
+
+      - name: Plugin tests (stdlib only)
+        run: for t in klipper-plugin/tests/test_*.py; do echo "== $t"; python3 "$t" || exit 1; done
+
+  heartbeat-worker:
+    name: Heartbeat Worker tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare/heartbeat-worker
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # No npm install: the tests use only Node's built-in runner + WebCrypto.
+      - name: Test
+        run: node --experimental-strip-types --test test/
