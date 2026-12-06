@@ -1822,6 +1822,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get printNotifWatching => 'Отслеживание принтеров…';
 
   @override
+  String get printNotifWaitingActive => 'Ожидание состояния принтеров...';
+
+  @override
   String get printNotifNoPrinters => 'Нет принтеров';
 
   @override

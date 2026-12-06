@@ -562,6 +562,7 @@
   "printNotifPromptEnable": "Aktivieren",
   "printNotifPromptNotNow": "Nicht jetzt",
   "printNotifWatching": "Drucker werden überwacht…",
+  "printNotifWaitingActive": "Warten auf Druckerstatus...",
   "printNotifNoPrinters": "Keine Drucker",
   "printNotifNoneOnline": "Keine Drucker online",
   "notifOnlineOnlyTitle": "Nur Online-Geräte anzeigen",

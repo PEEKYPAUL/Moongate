@@ -1837,6 +1837,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get printNotifWatching => 'Vigilando tus impresoras…';
 
   @override
+  String get printNotifWaitingActive =>
+      'Esperando el estado de las impresoras...';
+
+  @override
   String get printNotifNoPrinters => 'Sin impresoras';
 
   @override

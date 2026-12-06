@@ -562,6 +562,7 @@
   "printNotifPromptEnable": "开启",
   "printNotifPromptNotNow": "暂不",
   "printNotifWatching": "正在监控你的打印机…",
+  "printNotifWaitingActive": "正在等待打印机状态...",
   "printNotifNoPrinters": "没有打印机",
   "printNotifNoneOnline": "没有在线打印机",
   "notifOnlineOnlyTitle": "仅显示在线设备",

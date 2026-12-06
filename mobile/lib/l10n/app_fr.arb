@@ -562,6 +562,7 @@
   "printNotifPromptEnable": "Activer",
   "printNotifPromptNotNow": "Plus tard",
   "printNotifWatching": "Surveillance de vos imprimantes…",
+  "printNotifWaitingActive": "En attente de l'état des imprimantes...",
   "printNotifNoPrinters": "Aucune imprimante",
   "printNotifNoneOnline": "Aucune imprimante en ligne",
   "notifOnlineOnlyTitle": "Afficher uniquement les appareils en ligne",

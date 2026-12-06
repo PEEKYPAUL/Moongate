@@ -1829,6 +1829,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get printNotifWatching => 'Drucker werden überwacht…';
 
   @override
+  String get printNotifWaitingActive => 'Warten auf Druckerstatus...';
+
+  @override
   String get printNotifNoPrinters => 'Keine Drucker';
 
   @override

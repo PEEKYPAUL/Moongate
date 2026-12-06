@@ -1830,6 +1830,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get printNotifWatching => 'Observando suas impressoras…';
 
   @override
+  String get printNotifWaitingActive =>
+      'A aguardar o estado das impressoras...';
+
+  @override
   String get printNotifNoPrinters => 'Nenhuma impressora';
 
   @override

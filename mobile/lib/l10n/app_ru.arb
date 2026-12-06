@@ -562,6 +562,7 @@
   "printNotifPromptEnable": "Включить",
   "printNotifPromptNotNow": "Не сейчас",
   "printNotifWatching": "Отслеживание принтеров…",
+  "printNotifWaitingActive": "Ожидание состояния принтеров...",
   "printNotifNoPrinters": "Нет принтеров",
   "printNotifNoneOnline": "Нет принтеров в сети",
   "notifOnlineOnlyTitle": "Показывать только устройства в сети",

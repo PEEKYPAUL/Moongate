@@ -3304,6 +3304,12 @@ abstract class AppLocalizations {
   /// **'Watching your printers…'**
   String get printNotifWatching;
 
+  /// Persistent notification text when 'Show only active prints' is on and every printer is Ready or Idle, so the list is empty: the bar waits for a print to start.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for printer status...'**
+  String get printNotifWaitingActive;
+
   /// Persistent notification text when no printers are paired.
   ///
   /// In en, this message translates to:

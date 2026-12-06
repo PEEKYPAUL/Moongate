@@ -551,10 +551,20 @@ class _PrintTaskHandler extends TaskHandler {
             e,
       ];
 
-      await _updatePersistent(shown,
-          noneOnline: (onlineOnly || activeOnly) &&
-              shown.isEmpty &&
-              printers.isNotEmpty);
+      // A filter that empties the list gets its own calm line instead of the
+      // alarming "No printers": the online-only case keeps the idle watcher
+      // line (#126), the active-only case says what it is waiting for.
+      final String? emptyLine;
+      if (shown.isNotEmpty || printers.isEmpty) {
+        emptyLine = null;
+      } else if (activeOnly) {
+        emptyLine = _l.printNotifWaitingActive;
+      } else if (onlineOnly) {
+        emptyLine = _l.printNotifWatching;
+      } else {
+        emptyLine = null;
+      }
+      await _updatePersistent(shown, emptyLine: emptyLine);
 
       // A "Finished" card that's vanished from the shade since a prior tick was
       // swiped away or cleared via its ✕ action - treat that as the user
@@ -704,16 +714,16 @@ class _PrintTaskHandler extends TaskHandler {
   }
 
   Future<void> _updatePersistent(List<(PrinterConfig, _Poll?)> entries,
-      {bool noneOnline = false}) async {
+      {String? emptyLine}) async {
     final String title;
     final String text;
     if (entries.isEmpty) {
       title = 'Moongate';
-      // "Show only online devices" on with every printer offline: show the calm
-      // idle watcher line (as at service start) instead of the alarming "No
-      // printers online", which a user flagged as naggy (#126). The real fix,
-      // letting the watcher sleep via push, is tracked separately.
-      text = noneOnline ? _l.printNotifWatching : _l.printNotifNoPrinters;
+      // A roster filter that hid every printer passes its own calm line
+      // ([emptyLine]) instead of the alarming "No printers", which a user
+      // flagged as naggy (#126). The real fix, letting the watcher sleep via
+      // push, is tracked separately.
+      text = emptyLine ?? _l.printNotifNoPrinters;
     } else if (entries.length == 1) {
       // Single printer: emoji + full status on the title line.
       title = _statusLine(entries.first.$1.name, entries.first.$2,

@@ -1721,6 +1721,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get printNotifWatching => '正在监控你的打印机…';
 
   @override
+  String get printNotifWaitingActive => '正在等待打印机状态...';
+
+  @override
   String get printNotifNoPrinters => '没有打印机';
 
   @override
