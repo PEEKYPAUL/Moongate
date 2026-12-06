@@ -1086,7 +1086,7 @@
   "@printNotifPromptNotNow": {"description": "Button that dismisses the first-run print-notifications prompt without enabling."},
   "printNotifWatching": "Watching your printers…",
   "@printNotifWatching": {"description": "Persistent notification text shown before the first poll completes."},
-  "printNotifWaitingActive": "Waiting for printer status...",
+  "printNotifWaitingActive": "Waiting for printer(s) update status",
   "@printNotifWaitingActive": {"description": "Persistent notification text when 'Show only active prints' is on and every printer is Ready or Idle, so the list is empty: the bar waits for a print to start."},
   "printNotifNoPrinters": "No printers",
   "@printNotifNoPrinters": {"description": "Persistent notification text when no printers are paired."},

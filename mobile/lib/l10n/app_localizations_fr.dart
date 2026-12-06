@@ -1842,7 +1842,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get printNotifWaitingActive =>
-      'En attente de l\'état des imprimantes...';
+      'En attente de la mise à jour d\'état des imprimantes';
 
   @override
   String get printNotifNoPrinters => 'Aucune imprimante';

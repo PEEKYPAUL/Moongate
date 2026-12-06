@@ -1822,7 +1822,8 @@ class AppLocalizationsPl extends AppLocalizations {
   String get printNotifWatching => 'Monitorowanie drukarek…';
 
   @override
-  String get printNotifWaitingActive => 'Oczekiwanie na stan drukarek...';
+  String get printNotifWaitingActive =>
+      'Oczekiwanie na aktualizację stanu drukarek';
 
   @override
   String get printNotifNoPrinters => 'Brak drukarek';

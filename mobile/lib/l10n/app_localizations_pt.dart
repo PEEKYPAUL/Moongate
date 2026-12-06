@@ -1831,7 +1831,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get printNotifWaitingActive =>
-      'A aguardar o estado das impressoras...';
+      'A aguardar a atualização de estado das impressoras';
 
   @override
   String get printNotifNoPrinters => 'Nenhuma impressora';

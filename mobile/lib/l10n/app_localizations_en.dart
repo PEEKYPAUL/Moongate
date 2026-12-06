@@ -1802,7 +1802,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get printNotifWatching => 'Watching your printers…';
 
   @override
-  String get printNotifWaitingActive => 'Waiting for printer status...';
+  String get printNotifWaitingActive => 'Waiting for printer(s) update status';
 
   @override
   String get printNotifNoPrinters => 'No printers';
