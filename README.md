@@ -52,12 +52,12 @@ Free, source-available **iPhone and Android** control for your **Klipper 3D prin
 - **Print controls** - pause, resume, stop, firmware restart, a double-tap emergency stop, and a power button for printers with a power device or power macro.
 - **Control panel** - arrange temperature, motion and macro modules per printer, and turn any Klipper macro into a labelled button.
 - **Console and config editor** - a live G-code console with command completions, and a Klipper-aware `printer.cfg` editor with a backup and one-tap restore.
-- **Print from the printer** - browse the G-code already on it, with slicer thumbnails, and start a print. No re-upload.
+- **Print from the printer** - browse the G-code already on it, with slicer thumbnails and a mark for how each file's last print ended, and start a print. No re-upload.
 - **Print queue** - line up stored files, see what is up next on the tile, and start or pause the queue, without opening Mainsail.
 - **G-code layer viewer** - open any stored file as a 3D layer stack you spin with a finger, coloured like Orca's preview: temperature, flow rate, layer time, speed, fan speed, or the filament colours of a multi-material print with a key per tool (and, on an MMU, a switch to what is loaded in the gates right now), layer by layer, then start the print from there, or save the file to your phone.
 - **Cameras** - Mainsail cameras auto-detected, go2rtc included; add an external IP camera; full-screen view with pinch-to-zoom; switch between several on one printer.
 - **Multi-toolhead** - IDEX and tool changers show every hotend as its own chip, active tool highlighted, preheat for all at once.
-- **Notifications** - opt-in start / finish / pause / error alerts with the reason, live progress in the shade, heat-soak and "cool enough to remove" alerts, and a `MOONGATE_NOTIFY` macro for your own gcode. Optional finished and progress alerts reach a paired smartwatch without a watch app (v0.9.79).
+- **Notifications** - opt-in start / finish / pause / error alerts with the reason, live progress in the shade, heat-soak and "cool enough to remove" alerts, and a `MOONGATE_NOTIFY` macro for your own gcode. Optional finished and progress alerts reach a paired smartwatch without a watch app (v0.9.79). A **Show only active prints** switch (v0.9.86) keeps the all-printers status bar to the machines that are printing, heating, paused or in error; a finished print drops off it the moment it completes.
 - **Home-screen widget (Android)** - live printer status on your home screen in the size you pick, from a 2x2 progress ring to a 4x4 list of every printer; fed by the print notifications, so it costs no extra battery.
 - **Lighting** - a bulb on the tile drives your light macros and shows the real on/off state; pick the macros by typing part of their name.
 - **App lock** - PIN or biometric, auto-lock, screenshot protection. Off by default.
