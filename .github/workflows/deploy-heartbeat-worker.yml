@@ -26,7 +26,7 @@ jobs:
           node-version: "22"
 
       - name: Test
-        run: node --experimental-strip-types --test test/
+        run: node --experimental-strip-types --test test/heartbeat.test.ts
 
       - name: Deploy
         env:

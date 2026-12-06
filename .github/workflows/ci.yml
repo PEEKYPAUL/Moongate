@@ -84,4 +84,4 @@ jobs:
 
       # No npm install: the tests use only Node's built-in runner + WebCrypto.
       - name: Test
-        run: node --experimental-strip-types --test test/
+        run: node --experimental-strip-types --test test/heartbeat.test.ts
