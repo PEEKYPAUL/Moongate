@@ -9,6 +9,14 @@ name: Deploy heartbeat Worker
 # a deploy never touches them.
 on:
   workflow_dispatch:
+  # TEMPORARY, remove before merge: a manual workflow only shows in the
+  # Actions tab once it is on master, so the first deploys run from pushes
+  # to the Phase 1 branch.
+  push:
+    branches: [feat/cf-heartbeat-worker]
+    paths:
+      - 'cloudflare/heartbeat-worker/**'
+      - '.github/workflows/deploy-heartbeat-worker.yml'
 
 jobs:
   deploy:
