@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../models/print_history.dart';
 import '../models/printer_config.dart';
 import 'lan_discovery_service.dart';
+import 'plugin_request.dart';
 import 'printer_access_cache.dart';
 import 'printer_registry.dart';
 import 'supabase_service.dart';
@@ -70,7 +71,8 @@ class PrintControlService {
     if (_liveLanOnly) {
       final lanUrl = _liveLanUrl();
       if (lanUrl == null) return false;
-      return _send(lanUrl, '', action, timeout: const Duration(seconds: 3));
+      return _send(lanUrl, '', action,
+                   isLan: true, timeout: const Duration(seconds: 3));
     }
 
     if (!SupabaseService.instance.ready) return false;
@@ -105,7 +107,7 @@ class PrintControlService {
     final lanUrl = discovered ?? live;
     if (lanUrl != null &&
         await _send(lanUrl, access.accessToken, action,
-                    timeout: const Duration(seconds: 2))) {
+                    isLan: true, timeout: const Duration(seconds: 2))) {
       return true;
     }
 
@@ -114,7 +116,7 @@ class PrintControlService {
     // tunnel here is normal, not a failure.
     if (access.tunnelUrl != null &&
         await _send(access.tunnelUrl!, access.accessToken, action,
-                    timeout: const Duration(seconds: 10))) {
+                    isLan: false, timeout: const Duration(seconds: 10))) {
       return true;
     }
 
@@ -128,7 +130,7 @@ class PrintControlService {
     }
     if (access.tunnelUrl == null) return false;
     return _send(access.tunnelUrl!, access.accessToken, action,
-                 timeout: const Duration(seconds: 10));
+                 isLan: false, timeout: const Duration(seconds: 10));
   }
 
   /// Ask the plugin to update itself via Moonraker's update manager
@@ -139,19 +141,23 @@ class PrintControlService {
   /// new plugin_version (which clears the update badge by itself).
   Future<bool> updatePlugin() => sendAction('update_plugin');
 
+  // v0.9.87: the token and the action go in the JSON body, nothing in the
+  // URL (plugin_request.dart). Moonraker merges the body into the request
+  // arguments, so every plugin version reads them where it always did.
   Future<bool> _send(
     String baseUrl,
     String token,
     String action, {
+    required bool     isLan,
     required Duration timeout,
   }) async {
     try {
-      final uri = Uri.parse(
-        '$baseUrl/server/moongate/control'
-        '?mg_token=${Uri.encodeComponent(token)}'
-        '&action=${Uri.encodeComponent(action)}',
-      );
-      final response = await http.post(uri).timeout(timeout);
+      final response = await controlRequest(
+        base:   baseUrl,
+        token:  token,
+        isLan:  isLan,
+        action: action,
+      ).send().timeout(timeout);
       return response.statusCode == 200;
     } catch (_) {
       return false;
@@ -1066,7 +1072,7 @@ class PrintControlService {
   // The Start-print dialog's "preheat and soak first" and "tell me when it's
   // cool enough to remove" are watches the PLUGIN runs (models/temp_watch.dart
   // builds the bodies), so the phone can be asleep and iPhones get them as
-  // pushes. Same token-in-query auth as /control, JSON body. On a plugin
+  // pushes. Same auth as /control: the token rides in the JSON body. On a plugin
   // older than 0.6.27 the endpoint doesn't exist (404 → null → next path →
   // false); the dialog gates on the reported version before offering the rows.
 
@@ -1074,13 +1080,12 @@ class PrintControlService {
   Future<bool> armTempWatch(Map<String, dynamic> payload) async {
     final ok = await _viaLanThenTunnel<bool>((base, token, isLan) async {
       try {
-        final uri = Uri.parse('$base/server/moongate/temp-watch'
-            '?mg_token=${Uri.encodeComponent(token)}');
-        final resp = await http
-            .post(uri,
-                headers: {'Content-Type': 'application/json'},
-                body: jsonEncode(payload))
-            .timeout(Duration(seconds: isLan ? 8 : 20));
+        final resp = await tempWatchArmRequest(
+          base:    base,
+          token:   token,
+          isLan:   isLan,
+          payload: payload,
+        ).send().timeout(Duration(seconds: isLan ? 8 : 20));
         dev.log(
             '${isLan ? 'lan' : 'tunnel'} temp-watch ${payload['id']} -> '
             '${resp.statusCode} ${resp.body}',
@@ -1100,11 +1105,12 @@ class PrintControlService {
   Future<bool> cancelTempWatch(String id) async {
     final ok = await _viaLanThenTunnel<bool>((base, token, isLan) async {
       try {
-        final uri = Uri.parse('$base/server/moongate/temp-watch'
-            '?mg_token=${Uri.encodeComponent(token)}'
-            '&id=${Uri.encodeComponent(id)}');
-        final resp =
-            await http.delete(uri).timeout(Duration(seconds: isLan ? 6 : 15));
+        final resp = await tempWatchCancelRequest(
+          base:  base,
+          token: token,
+          isLan: isLan,
+          id:    id,
+        ).send().timeout(Duration(seconds: isLan ? 6 : 15));
         return resp.statusCode == 200 ? true : null;
       } catch (_) {
         return null;

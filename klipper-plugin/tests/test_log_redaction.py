@@ -126,6 +126,22 @@ try:
           capture.lines[-1],
           "404 GET /server/files/a%20b%2Fc.gcode?mg_token=<redacted> (10.0.0.2)")
 
+    # ── 0.6.34: the token as a request ARGUMENT (Moonraker's verbose mode
+    #    logs the argument dict; the app now sends the token in a JSON body) ──
+    log.debug(f"HTTP Request::POST /server/moongate/status::"
+              f"{{'mg_token': '{TOKEN}', 'chamber': 'auto'}}")
+    check("argument dict, Python spelling",
+          capture.lines[-1],
+          "HTTP Request::POST /server/moongate/status::"
+          "{'mg_token': '<redacted>', 'chamber': 'auto'}")
+
+    log.debug('body: {"action": "pause", "mg_token": "%s"}', TOKEN)
+    check("argument dict, JSON spelling",
+          capture.lines[-1], 'body: {"action": "pause", "mg_token": "<redacted>"}')
+
+    log.debug(f'{{"mg_token":"{TOKEN}"}}')
+    check("JSON without spaces", capture.lines[-1], '{"mg_token":"<redacted>"}')
+
     check("the token is in none of the captured lines",
           any(TOKEN in line for line in capture.lines), False)
 

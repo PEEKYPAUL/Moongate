@@ -28,6 +28,7 @@ Endpoints registered:
   POST /server/moongate/pair          - start a pairing session (called by macro)
   GET  /server/moongate/qr            - return the current QR URL
   GET  /server/moongate/status        - printer state (EdDSA-authed)
+  POST /server/moongate/status        - the same, token in the JSON body (0.6.34)
   POST /server/moongate/control       - pause/resume/cancel/etc. (EdDSA-authed)
   POST /server/moongate/reset-owner   - wipe pairing (another LAN device only)
   GET  /server/moongate/pair-page     - JSON metadata for the HTML pair page
@@ -123,7 +124,7 @@ logger = logging.getLogger("moonraker.moongate")
 # Bumped on each release; surfaced in the /status response so the app's bug
 # reports show which plugin a Pi is actually running - the #1 triage blind spot
 # (an old plugin explains most "works on LAN / fails over tunnel" reports).
-MOONGATE_PLUGIN_VERSION = "0.6.33"
+MOONGATE_PLUGIN_VERSION = "0.6.34"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -213,7 +214,11 @@ ENROLL_SKEW_RETRY_SECONDS = 5
 # log record that carries the parameter before it is written, for the file
 # and the journal alike. The auth proxy installs it in its own process too.
 
-_TOKEN_IN_LOG = re.compile(r"(mg_token=)[^&\s\"')]+")
+# Two spellings: the URL parameter (mg_token=VALUE) and the way the same
+# argument reads when a dict of request arguments is logged, which Moonraker
+# does in verbose mode ('mg_token': 'VALUE' / "mg_token": "VALUE").
+_TOKEN_IN_LOG = re.compile(
+    r"""(mg_token(?:=|['"]\s*:\s*['"]))[^&\s"',)}]+""")
 REDACTED      = "<redacted>"
 
 
@@ -221,7 +226,7 @@ class _TokenRedactFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         try:
             message = record.getMessage()
-            if "mg_token=" in message:
+            if "mg_token" in message:
                 record.msg  = _TOKEN_IN_LOG.sub(r"\1" + REDACTED, message)
                 record.args = ()
         except Exception:
@@ -2549,7 +2554,10 @@ class MoongatePlugin:
         # HTTP endpoints
         self.server.register_endpoint("/server/moongate/pair",        ["POST"], self._handle_pair)
         self.server.register_endpoint("/server/moongate/qr",          ["GET"],  self._handle_qr)
-        self.server.register_endpoint("/server/moongate/status",      ["GET"],  self._handle_status)
+        # 0.6.34: /status answers POST too, so the app can send the access
+        # token in the JSON body (Moonraker merges a JSON body into the request
+        # arguments) and keep it out of the URL. GET stays for older apps.
+        self.server.register_endpoint("/server/moongate/status",      ["GET", "POST"], self._handle_status)
         self.server.register_endpoint("/server/moongate/control",     ["POST"], self._handle_control)
         self.server.register_endpoint("/server/moongate/reset-owner", ["POST"], self._handle_reset_owner)
         self.server.register_endpoint("/server/moongate/pair-page",   ["GET"],  self._handle_pair_page)
