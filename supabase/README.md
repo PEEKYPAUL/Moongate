@@ -137,8 +137,9 @@ GROUP BY table_name, grantee
 ORDER BY table_name, grantee;
 ```
 
-Expect exactly six rows and nothing for `anon`: `service_role` with
-`DELETE,INSERT,SELECT,UPDATE` on each of the five tables, and `authenticated`
+Expect exactly seven rows and nothing for `anon`: `service_role` with
+`DELETE,INSERT,SELECT,UPDATE` on each of the six tables (`claim_failures`
+joined them in `20261212120000_claim_attempt_limit.sql`), and `authenticated`
 with `SELECT` on `printers` only (the app's anonymous session, filtered by the
 "select own printers" policy). The Pi never touches the Data API; it only calls
 Edge Functions, which use `service_role` and the `SECURITY DEFINER` RPCs.
