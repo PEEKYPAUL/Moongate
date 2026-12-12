@@ -204,6 +204,43 @@ ENROLL_SKEW_RETRY_SECONDS = 5
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
+# Log hygiene (0.6.33)
+# ═══════════════════════════════════════════════════════════════════════════════
+# Moonraker logs every request it answers with an error, full URL included,
+# and on our endpoints that URL carries the caller's access token
+# (?mg_token=...). A printer whose Klipper is down answers every status poll
+# with an error, so the token went into moonraker.log on each one - the file
+# people attach to a support request. The filter below rewrites any log record
+# that carries the parameter before it is written, for the file and the
+# journal alike. The auth proxy installs it in its own process too.
+
+_TOKEN_IN_LOG = re.compile(r"(mg_token=)[^&\s\"')]+")
+REDACTED      = "<redacted>"
+
+
+class _TokenRedactFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            message = record.getMessage()
+            if "mg_token=" in message:
+                record.msg  = _TOKEN_IN_LOG.sub(r"\1" + REDACTED, message)
+                record.args = ()
+        except Exception:
+            pass    # log hygiene must never break logging itself
+        return True
+
+
+def install_token_redaction() -> int:
+    """Attach the redaction filter to every handler of the root logger, once
+    each. Returns how many handlers carry it."""
+    handlers = logging.getLogger().handlers
+    for handler in handlers:
+        if not any(isinstance(f, _TokenRedactFilter) for f in handler.filters):
+            handler.addFilter(_TokenRedactFilter())
+    return len(handlers)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
 # Network helpers (kept from v0.2.x - same cloudflared URL detection logic)
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -2377,6 +2414,9 @@ def load_component(config: Any) -> "MoongatePlugin":
 class MoongatePlugin:
     def __init__(self, config: Any) -> None:
         self.server = config.get_server()
+
+        # 0.6.33: keep access tokens out of moonraker.log from here on.
+        install_token_redaction()
 
         # ── v0.6.17: optional [moongate] options in moonraker.conf ───────────
         # Embedded hosts (docs/third-party-printers.md) often can't run

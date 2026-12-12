@@ -65,6 +65,7 @@ from moongate_standalone import (  # noqa: E402  (import after path manipulation
     OwnerState,
     _import_cloud_deps,
     frontend_upstream,
+    install_token_redaction,
     load_frontends_file,
 )
 
@@ -795,6 +796,8 @@ def main() -> None:
         level=getattr(logging, LOG_LEVEL, logging.INFO),
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
+    # 0.6.33: nothing this process logs may carry an access token.
+    install_token_redaction()
     # v0.6.21: moongate_standalone imports PyJWT/cryptography lazily (0.6.20,
     # so LAN-only never pays their RAM) and the probe only runs when the
     # Moonraker component constructs in cloud mode - in ITS process. This
