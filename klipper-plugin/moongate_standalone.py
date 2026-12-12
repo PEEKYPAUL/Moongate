@@ -11,7 +11,7 @@ the update panel.
 Replaces the v0.2.x Pi-issued HS256 JWT model with EdDSA tokens issued by
 Supabase Edge Functions. The Pi:
   • Owns an Ed25519 device keypair (~/.config/moongate/device_ed25519)
-  • Pre-registers enrollment-token hashes via /enroll-prepare
+  • Pre-registers enrollment-token hashes via /enroll-prepare (signed, 0.6.33)
   • Heartbeats the current Cloudflare Quick Tunnel URL (signed) every 5 min
   • Verifies inbound EdDSA JWTs against Supabase's /jwks (cached, 1 h TTL)
   • Stores the bound owner_user_id after the first valid /status or /control
@@ -29,7 +29,7 @@ Endpoints registered:
   GET  /server/moongate/qr            - return the current QR URL
   GET  /server/moongate/status        - printer state (EdDSA-authed)
   POST /server/moongate/control       - pause/resume/cancel/etc. (EdDSA-authed)
-  POST /server/moongate/reset-owner   - wipe pairing (LAN-only)
+  POST /server/moongate/reset-owner   - wipe pairing (another LAN device only)
   GET  /server/moongate/pair-page     - JSON metadata for the HTML pair page
 
 Macros (in moongate.cfg via install.sh):
@@ -46,8 +46,8 @@ import base64
 import hashlib
 import json
 import logging
-import random
 import re
+import secrets
 import string
 import subprocess
 import time
@@ -123,7 +123,7 @@ logger = logging.getLogger("moonraker.moongate")
 # Bumped on each release; surfaced in the /status response so the app's bug
 # reports show which plugin a Pi is actually running - the #1 triage blind spot
 # (an old plugin explains most "works on LAN / fails over tunnel" reports).
-MOONGATE_PLUGIN_VERSION = "0.6.32"
+MOONGATE_PLUGIN_VERSION = "0.6.33"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -195,6 +195,12 @@ ACCESS_TOKEN_ISSUER   = "moongate"
 
 # Enrollment-token format: GATE-XXXX-XXXX, digits only (easy to type on phone)
 CODE_CHARS = string.digits
+
+# /enroll-prepare is signed with a timestamp the server holds to a 60 s window.
+# When it answers 401 and its Date header shows this Pi's clock is off by more
+# than this, the request is retried once on the server's time - a Pi with a
+# wrong clock must still be able to pair (it could before requests were signed).
+ENROLL_SKEW_RETRY_SECONDS = 5
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -689,10 +695,21 @@ class SupabaseClient:
         response has carried a parseable Date header yet."""
         return self._server_skew
 
-    def enroll_prepare(self, pi_public_key_b64: str, token_hash_b64: str) -> tuple[int, dict]:
+    def enroll_prepare(
+        self,
+        pi_public_key_b64: str,
+        token_hash_b64: str,
+        timestamp: int,
+        signature_b64: str,
+    ) -> tuple[int, dict]:
+        """Register the hash of a fresh pairing code for this Pi. Pi-signed
+        (0.6.33) and verified server-side against pi_public_key exactly like
+        the heartbeat, so a pairing for this key can only be opened here."""
         return self._post("/enroll-prepare", {
             "pi_public_key": pi_public_key_b64,
             "token_hash":    token_hash_b64,
+            "timestamp":     timestamp,
+            "signature":     signature_b64,
         })
 
     def heartbeat(
@@ -2627,9 +2644,34 @@ class MoongatePlugin:
 
     @staticmethod
     def _generate_enrollment_token() -> str:
-        part1 = "".join(random.choices(CODE_CHARS, k=4))
-        part2 = "".join(random.choices(CODE_CHARS, k=4))
+        # secrets, not random: the code is a credential for its 10 minutes.
+        part1 = "".join(secrets.choice(CODE_CHARS) for _ in range(4))
+        part2 = "".join(secrets.choice(CODE_CHARS) for _ in range(4))
         return f"GATE-{part1}-{part2}"
+
+    def _enroll_signed(self, hash_b64: str) -> tuple[int, dict]:
+        """POST /enroll-prepare for `hash_b64`, signed with the device key.
+
+        The signature covers a timestamp, so a Pi whose clock is wrong would
+        be refused (401). The server's Date header tells us by how much, and
+        one retry on the server's time gets the pairing through."""
+        pk_b64 = self.device.public_key_b64
+
+        def attempt(ts: int) -> tuple[int, dict]:
+            canonical = f"moongate-enroll\n{pk_b64}\n{hash_b64}\n{ts}".encode()
+            return self.sb.enroll_prepare(
+                pk_b64, hash_b64, ts, self.device.sign_b64(canonical))
+
+        status, body = attempt(int(time.time()))
+        if status == 401:
+            skew = self.sb.clock_skew_seconds()
+            if skew is not None and abs(skew) > ENROLL_SKEW_RETRY_SECONDS:
+                logger.warning(
+                    "enroll-prepare refused the request and this Pi's clock "
+                    "is %+.0f s off the server's - retrying on server time. "
+                    "Remote access needs the clock fixed (NTP).", skew)
+                status, body = attempt(int(time.time() - skew))
+        return status, body
 
     def _lan_qr_payload(self) -> Optional[str]:
         """LAN-only QR: ``moongate://lan?v=1&ip=<lan-ip>&port=<http-port>&name=<host>``.
@@ -2674,7 +2716,7 @@ class MoongatePlugin:
         raw  = self._generate_enrollment_token()
         hash_b64 = _b64std(hashlib.sha256(raw.encode()).digest())
 
-        status, body = self.sb.enroll_prepare(self.device.public_key_b64, hash_b64)
+        status, body = self._enroll_signed(hash_b64)
         if status not in (200, 204):
             logger.error("enroll-prepare failed: HTTP %s %s", status, body)
             return None
@@ -3644,19 +3686,35 @@ class MoongatePlugin:
             self.heartbeat.request_immediate_send()
         return claims
 
-    def _is_lan_request(self, webrequest: Any) -> bool:
-        """Heuristic: True iff the requester appears to be on the local LAN."""
+    @staticmethod
+    def _request_ip(webrequest: Any) -> str:
+        """The requester's address as Moonraker reports it ('' when it does
+        not say), with an IPv4-mapped IPv6 prefix removed."""
         ip = None
         for attr in ("ip_addr", "remote_ip", "_ip"):
             ip = getattr(webrequest, attr, None)
             if ip:
                 break
         if not ip:
-            return False  # fail closed
-
+            return ""
         ip_str = str(ip)
-        if ip_str.startswith("::ffff:"):
+        if ip_str.lower().startswith("::ffff:"):
             ip_str = ip_str[7:]
+        return ip_str
+
+    def _is_loopback_request(self, webrequest: Any) -> bool:
+        """True iff the request reached Moonraker from this host itself. That
+        is also where everything the auth proxy forwards arrives from (it
+        drops the client-address headers), so a loopback caller says nothing
+        about where the request really started."""
+        ip_str = self._request_ip(webrequest)
+        return ip_str in ("::1", "localhost") or ip_str.startswith("127.")
+
+    def _is_lan_request(self, webrequest: Any) -> bool:
+        """Heuristic: True iff the requester appears to be on the local LAN."""
+        ip_str = self._request_ip(webrequest)
+        if not ip_str:
+            return False  # fail closed
 
         if ip_str in ("127.0.0.1", "::1", "localhost"):
             return True
@@ -3991,9 +4049,16 @@ class MoongatePlugin:
         """LAN-only owner reset (no token required by design; LAN access is
         a stronger signal than a JWT for recovery). Same semantics as the
         MOONGATE_RESET_OWNER macro: wipes local owner.json AND attempts
-        a Pi-signed force-release of the cloud row."""
-        if not self._is_lan_request(webrequest):
-            raise self.server.error("Reset must be triggered from the local LAN", 403)
+        a Pi-signed force-release of the cloud row.
+
+        0.6.33: the caller must be ANOTHER device on the LAN. A loopback
+        caller is refused, because requests the auth proxy forwards reach
+        Moonraker from loopback too. On the Pi itself, use the macro."""
+        if (self._is_loopback_request(webrequest)
+                or not self._is_lan_request(webrequest)):
+            raise self.server.error(
+                "Reset must be triggered from another device on the local "
+                "network, or with MOONGATE_RESET_OWNER in the console", 403)
         had_owner, cloud_status = await self._do_factory_reset()
         return {
             "ok":           True,

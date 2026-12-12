@@ -235,7 +235,7 @@ the app, the Pi, and Postgres.
 
 | Function | Caller | JWT required? |
 |---|---|---|
-| `enroll-prepare`   | Pi  | No (function does its own checks) |
+| `enroll-prepare`   | Pi  | No (Ed25519 signature on payload, plugin 0.6.33+) |
 | `printer-claim`    | App | Yes (anon Supabase JWT)            |
 | `printer-access`   | App | Yes (anon Supabase JWT)            |
 | `printer-heartbeat`| Pi  | No (Ed25519 signature on payload)  |
@@ -334,6 +334,28 @@ endpoints that handle their own auth (Pi-signed payloads or public JWKS).
 `printer-claim`, `printer-access` and `rename-printer` keep the gateway check on for
 defence-in-depth even though they also re-verify the JWT internally.
 
+### Phase 2.6b - Requiring signed enrolment
+
+From plugin 0.6.33 the Pi signs its `enroll-prepare` request and the function
+verifies it. Unsigned requests from older plugins are still accepted until you
+switch that off:
+
+```powershell
+supabase secrets set MOONGATE_ENROLL_REQUIRE_SIGNATURE=1 --project-ref <ref>
+```
+
+Every unsigned request logs `enroll-prepare: unsigned request accepted`, so the
+function's logs show when the fleet has moved on. After the switch,
+`MOONGATE_PAIR` on an older plugin fails with HTTP 426 until the plugin is
+updated; printers that are already paired are not affected. Remove the secret
+(or set it to anything but `1`) to go back.
+
+The check has its own test, runnable without Deno:
+
+```powershell
+node --experimental-strip-types --test supabase/tests/enroll_signature.test.ts
+```
+
 ### Phase 2.7 - Smoke tests (curl)
 
 After deploy, we run a few curl tests from Claude's side to confirm each
@@ -352,7 +374,8 @@ Invoke-RestMethod -Method POST -Uri "$BASE/enroll-prepare" `
     -Headers @{ apikey = $ANON } `
     -Body '{}' -ContentType 'application/json'
 
-# 3. enroll-prepare with valid bogus pubkey → 200 (registers a token hash)
+# 3. enroll-prepare with valid bogus pubkey → 200 (registers a token hash);
+#    426 once MOONGATE_ENROLL_REQUIRE_SIGNATURE is on (Phase 2.6b)
 $pubkey = [Convert]::ToBase64String((1..32 | ForEach-Object { [byte]0 }))
 $hash   = [Convert]::ToBase64String((1..32 | ForEach-Object { [byte]0 }))
 Invoke-RestMethod -Method POST -Uri "$BASE/enroll-prepare" `

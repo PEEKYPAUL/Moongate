@@ -64,6 +64,10 @@ export function tooManyRequests(retryAfterSeconds: number): Response {
   );
 }
 
+export function upgradeRequired(detail: string): Response {
+  return jsonResponse({ error: "upgrade_required", detail }, 426);
+}
+
 export function badRequest(detail = "bad_request"): Response {
   return jsonResponse({ error: "bad_request", detail }, 400);
 }

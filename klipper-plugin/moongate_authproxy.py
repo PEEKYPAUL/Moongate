@@ -96,6 +96,20 @@ MOONRAKER_PATH_PREFIXES: Tuple[str, ...] = (
 EXTCAM_PATH = "/mg-extcam"
 EXTCAM_MAX_BYTES = 16 * 1024 * 1024
 
+# The access token may ride in the query string (clients that cannot set a
+# header or a cookie). It is consumed here; upstream only the plugin's own
+# endpoints still need it - they re-verify it to keep the owner binding in
+# step - so every other forwarded request has it removed (0.6.33) and it
+# stays out of the web server's access log.
+TOKEN_QUERY_PARAM  = "mg_token"
+PLUGIN_PATH_PREFIX = "/server/moongate/"
+
+# Headers that name the client's address. Never forwarded: upstream must see
+# every proxied request as coming from this host and nothing else.
+CLIENT_ADDRESS_HEADERS = frozenset({
+    "x-forwarded-for", "x-real-ip", "forwarded",
+})
+
 # RFC 7230 hop-by-hop headers - never forwarded.
 HOP_BY_HOP_HEADERS = frozenset({
     "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
@@ -267,7 +281,8 @@ def _backend_for(path: str, ui: Optional[str] = None,
 def _forward_request_headers(request: web.Request) -> dict[str, str]:
     """Copy request headers for the upstream call, stripping hop-by-hop
     headers, the inbound Host, our own Authorization header, the mg_token
-    cookie, and any X-Forwarded-For from cloudflared.
+    cookie, and the client-address headers (X-Forwarded-For from cloudflared,
+    plus X-Real-IP and Forwarded, which a client could set itself).
 
     We intentionally do NOT forward X-Forwarded-For. Moonraker uses it to
     determine the source IP for its trusted_clients check; passing the
@@ -285,7 +300,7 @@ def _forward_request_headers(request: web.Request) -> dict[str, str]:
         lower = name.lower()
         if lower in HOP_BY_HOP_HEADERS:
             continue
-        if lower in ("host", "authorization", "x-forwarded-for"):
+        if lower in ("host", "authorization") or lower in CLIENT_ADDRESS_HEADERS:
             continue
         if lower == "cookie":
             kept = "; ".join(
@@ -299,6 +314,22 @@ def _forward_request_headers(request: web.Request) -> dict[str, str]:
 
     out["X-Forwarded-Proto"] = "https"
     return out
+
+
+def _upstream_path_qs(request: web.Request) -> str:
+    """Path + query string for the upstream call: exactly what arrived,
+    minus the access token on anything that is not one of the plugin's own
+    endpoints (see TOKEN_QUERY_PARAM). Every other parameter is passed
+    through untouched and in order."""
+    rel = request.rel_url
+    query = rel.query_string
+    if not query or request.path.startswith(PLUGIN_PATH_PREFIX):
+        return rel.path_qs
+    kept = "&".join(
+        part for part in query.split("&")
+        if part.split("=", 1)[0] != TOKEN_QUERY_PARAM
+    )
+    return f"{rel.path}?{kept}" if kept else rel.path
 
 
 def _forward_response_headers(headers) -> dict[str, str]:
@@ -321,7 +352,9 @@ async def _proxy_http(
     request: web.Request, backend_base: str,
 ) -> web.StreamResponse:
     client: ClientSession = request.app["client"]
-    target_url = backend_base + request.rel_url.path_qs
+    target_url = backend_base + _upstream_path_qs(request)
+    # Path only for the journal: the query string can carry mg_token.
+    log_target = backend_base + request.path
     headers = _forward_request_headers(request)
 
     # Streaming request body. aiohttp can take a StreamReader directly.
@@ -358,11 +391,11 @@ async def _proxy_http(
         # Debug-only log because this is normal behaviour (back-button
         # mid-load, cellular handoff, WebView cancel for any reason).
         logger.debug("client disconnect during %s %s: %s",
-                     request.method, target_url, exc)
+                     request.method, log_target, exc)
         return web.Response(status=499, text="")
     except Exception as exc:
         logger.warning("upstream %s %s failed: %s",
-                       request.method, target_url, exc)
+                       request.method, log_target, exc)
         return web.Response(status=502, text="bad gateway\n")
 
 
@@ -615,7 +648,7 @@ async def _proxy_websocket(
     client_ws = web.WebSocketResponse(autoping=True, heartbeat=None)
     await client_ws.prepare(request)
 
-    target_url = backend_base + request.rel_url.path_qs
+    target_url = backend_base + _upstream_path_qs(request)
     if target_url.startswith("http://"):
         target_url = "ws://" + target_url[len("http://"):]
     elif target_url.startswith("https://"):
@@ -661,7 +694,9 @@ async def _proxy_websocket(
                 return_exceptions=True,
             )
     except Exception as exc:
-        logger.warning("ws connect to %s failed: %s", target_url, exc)
+        # Path only: the query string can carry mg_token.
+        logger.warning("ws connect to %s%s failed: %s",
+                       backend_base, request.path, exc)
 
     if not client_ws.closed:
         await client_ws.close(code=1011, message=b"backend gone")
