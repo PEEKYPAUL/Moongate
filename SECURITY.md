@@ -55,7 +55,7 @@ Since v0.9.84 (plugin 0.6.32) the app may also send an `mg_ui=<type>` cookie nam
 
 Since plugin 0.6.33 the proxy also consumes the `mg_token` query parameter. Once the token is verified it is removed from every forwarded URL except the plugin's own endpoints under `/server/moongate/` (they re-verify it to keep the owner binding in step), so it does not reach nginx's access log, and the proxy's own journal lines carry the path only. Headers that name the client's address (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`) are dropped as well: Moonraker sees every tunnel request as coming from the Pi itself, whatever the client sends.
 
-Moonraker itself logs any request it answers with an error together with its full URL. From plugin 0.6.33 the plugin filters those log records, so the value of `mg_token` is written to `moonraker.log` and the journal as `<redacted>`. Share a `moonraker.log` for support with that in mind for anything written by an older plugin.
+Moonraker itself logs any request it answers with an error together with its full URL. From plugin 0.6.33 the plugin filters those log records, so the value of `mg_token` is written to `moonraker.log` and the journal as `<redacted>`.
 
 If none of those is valid, the proxy returns `401 Unauthorized` with:
 - A constant-length 13-byte body (`unauthorized\n`)

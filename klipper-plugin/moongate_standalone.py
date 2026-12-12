@@ -208,11 +208,10 @@ ENROLL_SKEW_RETRY_SECONDS = 5
 # ═══════════════════════════════════════════════════════════════════════════════
 # Moonraker logs every request it answers with an error, full URL included,
 # and on our endpoints that URL carries the caller's access token
-# (?mg_token=...). A printer whose Klipper is down answers every status poll
-# with an error, so the token went into moonraker.log on each one - the file
-# people attach to a support request. The filter below rewrites any log record
-# that carries the parameter before it is written, for the file and the
-# journal alike. The auth proxy installs it in its own process too.
+# (?mg_token=...). moonraker.log is the file people attach to a support
+# request, so the token has no business in it. The filter below rewrites any
+# log record that carries the parameter before it is written, for the file
+# and the journal alike. The auth proxy installs it in its own process too.
 
 _TOKEN_IN_LOG = re.compile(r"(mg_token=)[^&\s\"')]+")
 REDACTED      = "<redacted>"
