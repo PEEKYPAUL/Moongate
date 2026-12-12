@@ -2539,8 +2539,11 @@ class MoongatePlugin:
             f"{self.owner.owner_user_id[:8]}.../{self.owner.printer_id[:8]}..."
             if self.owner else "unpaired"
         )
-        logger.info("Moongate v0.3 plugin loaded. Owner: %s. Tunnel: %s",
-                    owner_str, _get_tunnel_url() or "not up")
+        # The version is in the line so the log itself says which build is
+        # running (0.6.33; it used to read "v0.3" whatever the version).
+        logger.info("Moongate plugin %s loaded. Owner: %s. Tunnel: %s",
+                    MOONGATE_PLUGIN_VERSION, owner_str,
+                    _get_tunnel_url() or "not up")
 
         # v0.4.4: defensive re-write of the Avahi service file if the Pi
         # is paired but the file isn't there. Covers (a) upgrade from
