@@ -149,6 +149,8 @@ PC / tablet (browser)            Phone (Moongate app)         Pi
 
 Both paths produce the same outcome: an entry in the dashboard, and the printer's auth proxy newly aware that this user is the owner.
 
+**Attempt limit.** A pairing code lasts 10 minutes and works once. Wrong codes are also counted per app identity: after 10 failed claims inside an hour the middleman answers `429` to every claim from that identity, correct code included, until the hour is up (`claim_printer` in [`supabase/migrations/20261212120000_claim_attempt_limit.sql`](supabase/migrations/20261212120000_claim_attempt_limit.sql)).
+
 ---
 
 ## Transport
