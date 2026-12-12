@@ -53,6 +53,10 @@ Every request through `https://<your-tunnel>.trycloudflare.com` reaches the auth
 
 Since v0.9.84 (plugin 0.6.32) the app may also send an `mg_ui=<type>` cookie naming the web interface it wants (`mainsail`, `fluidd`). It is not a credential and grants nothing: the proxy only consults it *after* the token check passes, it can only select an interface type the plugin's own localhost probe listed in `~/.config/moongate/frontends.json` (never a port or address of the cookie's choosing), and any other value falls back to the default upstream. Both cookies are stripped before the request is forwarded, so neither reaches Moonraker or nginx.
 
+Since plugin 0.6.33 the proxy also consumes the `mg_token` query parameter. Once the token is verified it is removed from every forwarded URL except the plugin's own endpoints under `/server/moongate/` (they re-verify it to keep the owner binding in step), so it does not reach nginx's access log, and the proxy's own journal lines carry the path only. Headers that name the client's address (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`) are dropped as well: Moonraker sees every tunnel request as coming from the Pi itself, whatever the client sends.
+
+Moonraker itself logs any request it answers with an error together with its full URL. From plugin 0.6.33 the plugin filters those log records, so the value of `mg_token` is written to `moonraker.log` and the journal as `<redacted>`.
+
 If none of those is valid, the proxy returns `401 Unauthorized` with:
 - A constant-length 13-byte body (`unauthorized\n`)
 - `Cache-Control: no-store`
@@ -150,6 +154,10 @@ PC / tablet (browser)            Phone (Moongate app)         Pi
 Both paths produce the same outcome: an entry in the dashboard, and the printer's auth proxy newly aware that this user is the owner.
 
 **Attempt limit.** A pairing code lasts 10 minutes and works once. Wrong codes are also counted per app identity: after 10 failed claims inside an hour the middleman answers `429` to every claim from that identity, correct code included, until the hour is up (`claim_printer` in [`supabase/migrations/20261212120000_claim_attempt_limit.sql`](supabase/migrations/20261212120000_claim_attempt_limit.sql)).
+
+**Signed enrolment.** From plugin 0.6.33 the request that opens a pairing (`enroll-prepare`) is signed with the Pi's Ed25519 device key over the key, the hash of the code and a timestamp, and the middleman verifies it the way it verifies a heartbeat. A pairing for a given Pi can then only be opened by that Pi. Requests from older plugins are still accepted until `MOONGATE_ENROLL_REQUIRE_SIGNATURE` is switched on for the function (see [`supabase/README.md`](supabase/README.md)). The code itself is drawn from the operating system's secure random source.
+
+**Owner reset.** `MOONGATE_RESET_OWNER` in the Klipper console un-pairs a printer. Its HTTP form, `POST /server/moongate/reset-owner`, answers only another device on the LAN. From plugin 0.6.33 it refuses a request that arrives from the Pi itself, because that is also where everything forwarded from the tunnel arrives from.
 
 ---
 
