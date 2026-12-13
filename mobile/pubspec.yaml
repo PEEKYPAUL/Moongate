@@ -21,7 +21,7 @@ dependencies:
   intl: 0.20.3
 
   # Networking
-  http: ^1.2.0
+  http: ^1.7.0
 
   # Detects whether the phone is on Wi-Fi or mobile data, so the dashboard can
   # use the faster "local" camera-feed rate on Wi-Fi (even when reaching a
