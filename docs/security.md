@@ -1,5 +1,7 @@
 # Moongate - Security Model
 
+> **Historical.** This page describes the first design (v0.1 / v0.2), before the cloud middleman, short-lived tokens and the auth proxy. Much of it no longer applies: tokens now last 30 minutes, are signed by the middleman, and travel inside the request, not in the address. The current security model is in [SECURITY.md](https://github.com/PEEKYPAUL/Moongate/blob/master/SECURITY.md).
+
 ## Threat model
 
 | Threat | Mitigation |

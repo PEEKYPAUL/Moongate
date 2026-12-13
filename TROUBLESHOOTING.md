@@ -593,6 +593,15 @@ In **v0.4.2+** the recovery is one macro: `MOONGATE_RESET_OWNER` on the Pi (Klip
 
 Before v0.4.2 the cloud row could be orphaned by a fresh app install (new anonymous identity), which would cause `already_paired` on re-pair. That's gone now - the Pi can clean up its own cloud row without the original app being reachable.
 
+## Pairing says "Too many wrong pairing codes" (or a fresh code keeps being refused)
+
+Wrong pairing codes are counted. After **ten** wrong, expired or already-used codes inside an hour from the same phone, pairing is paused for that phone for the rest of the hour, even for a correct code. It is there to stop anyone guessing codes.
+
+- **Wait an hour**, then run `MOONGATE_PAIR` on the printer again for a fresh code and pair as normal. Nothing on the printer needs resetting, and other phones are not affected.
+- **What you see while paused depends on the app version.** Newer apps say "Too many wrong pairing codes. Wait an hour, then run MOONGATE_PAIR on the printer again." Apps up to v0.9.87 can show "Pairing failed ... HTTP 429" instead, or keep saying the code is expired or already used even though it is fresh.
+- **The usual cause is an old code.** A code lasts 10 minutes and works once, so always use the one from the newest `MOONGATE_PAIR`.
+- **Scanning the QR** avoids typing mistakes altogether.
+
 ## Every tile says "Offline - Printer unreachable", but tapping a tile opens the printer fine
 
 **Symptom:** Every printer tile shows "Offline - Printer unreachable" (often with the Mainsail / Fluidd logo in place of the camera), yet tapping a tile opens the printer page and everything there works, on your home WiFi and sometimes over the tunnel too. Restoring a config backup makes no difference. Reported in November 2026 by users with print notifications switched on.
