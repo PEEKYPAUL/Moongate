@@ -18,6 +18,7 @@ import {
   jsonResponse, notFound, methodNotAllowed, internalError,
 } from "../_shared/responses.ts";
 import { adminClient } from "../_shared/supabaseClients.ts";
+import { secretsEqual } from "../_shared/cryptoUtils.ts";
 
 Deno.serve(async (req) => {
   const preflight = handleCorsPreflight(req);
@@ -28,7 +29,9 @@ Deno.serve(async (req) => {
   // the same 404 as an unknown route - non-enumerating, and fails closed.
   const expected = Deno.env.get("MOONGATE_DEBUG_KEY");
   const provided = req.headers.get("x-moongate-debug");
-  if (!expected || !provided || provided !== expected) return notFound();
+  if (!expected || !provided || !(await secretsEqual(provided, expected))) {
+    return notFound();
+  }
 
   let limit = 20;
   try {

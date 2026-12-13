@@ -2,6 +2,7 @@
 //   - AES-256-GCM encryption of tunnel URLs (master key from env var)
 //   - Ed25519 signature verification of Pi heartbeats
 //   - SHA-256 hashing of enrollment tokens
+//   - comparing a presented secret with the expected one
 //   - base64 encoding helpers
 
 function getMasterKeyBytes(): Uint8Array {
@@ -83,6 +84,22 @@ export async function verifyEd25519(
 
 export async function sha256(data: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+}
+
+/**
+ * Compare a presented secret with the expected one in a way that takes the
+ * same time wherever they first differ. Both sides are hashed first, so the
+ * loop always covers 32 bytes whatever the lengths of the inputs.
+ */
+export async function secretsEqual(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [ha, hb] = await Promise.all([
+    sha256(enc.encode(a)),
+    sha256(enc.encode(b)),
+  ]);
+  let diff = 0;
+  for (let i = 0; i < ha.length; i++) diff |= ha[i] ^ hb[i];
+  return diff === 0;
 }
 
 // ---- base64 ----

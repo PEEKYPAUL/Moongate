@@ -356,6 +356,12 @@ The check has its own test, runnable without Deno:
 node --experimental-strip-types --test supabase/tests/enroll_signature.test.ts
 ```
 
+So does the secret comparison behind `read-feedback`:
+
+```powershell
+node --experimental-strip-types --test supabase/tests/secrets_equal.test.ts
+```
+
 ### Phase 2.7 - Smoke tests (curl)
 
 After deploy, we run a few curl tests from Claude's side to confirm each
