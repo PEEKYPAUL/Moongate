@@ -28,17 +28,21 @@
 //   401 - no/invalid JWT
 //   404 - token invalid for any reason (expired, used, mismatched, not found)
 //   409 - this Pi pubkey is already paired (use MOONGATE_RESET_OWNER on Pi)
+//   429 - too many failed claims from this identity (10 per hour, counted
+//         in claim_printer); retry_after seconds
 //   500 - internal
 
 import { handleCorsPreflight } from "../_shared/cors.ts";
 import {
   jsonResponse, badRequest, unauthorized, notFound, conflict,
-  methodNotAllowed, internalError,
+  methodNotAllowed, internalError, tooManyRequests,
 } from "../_shared/responses.ts";
 import { adminClient, getUserFromRequest } from "../_shared/supabaseClients.ts";
 import { base64ToBytes, bytesToBase64, sha256 } from "../_shared/cryptoUtils.ts";
 
 const MAX_NAME_LENGTH = 64;
+// Upper bound on the wait: claim_printer's failure window is one hour.
+const RATE_LIMIT_RETRY_AFTER_SECONDS = 3600;
 
 Deno.serve(async (req) => {
   const preflight = handleCorsPreflight(req);
@@ -110,6 +114,8 @@ Deno.serve(async (req) => {
       return jsonResponse({ printer_id: row.printer_id });
     case "already_paired":
       return conflict("already_paired");
+    case "rate_limited":
+      return tooManyRequests(RATE_LIMIT_RETRY_AFTER_SECONDS);
     case "not_found":
     default:
       return notFound();

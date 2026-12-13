@@ -11,7 +11,7 @@ the update panel.
 Replaces the v0.2.x Pi-issued HS256 JWT model with EdDSA tokens issued by
 Supabase Edge Functions. The Pi:
   • Owns an Ed25519 device keypair (~/.config/moongate/device_ed25519)
-  • Pre-registers enrollment-token hashes via /enroll-prepare
+  • Pre-registers enrollment-token hashes via /enroll-prepare (signed, 0.6.33)
   • Heartbeats the current Cloudflare Quick Tunnel URL (signed) every 5 min
   • Verifies inbound EdDSA JWTs against Supabase's /jwks (cached, 1 h TTL)
   • Stores the bound owner_user_id after the first valid /status or /control
@@ -28,8 +28,9 @@ Endpoints registered:
   POST /server/moongate/pair          - start a pairing session (called by macro)
   GET  /server/moongate/qr            - return the current QR URL
   GET  /server/moongate/status        - printer state (EdDSA-authed)
+  POST /server/moongate/status        - the same, token in the JSON body (0.6.34)
   POST /server/moongate/control       - pause/resume/cancel/etc. (EdDSA-authed)
-  POST /server/moongate/reset-owner   - wipe pairing (LAN-only)
+  POST /server/moongate/reset-owner   - wipe pairing (another LAN device only)
   GET  /server/moongate/pair-page     - JSON metadata for the HTML pair page
 
 Macros (in moongate.cfg via install.sh):
@@ -46,8 +47,8 @@ import base64
 import hashlib
 import json
 import logging
-import random
 import re
+import secrets
 import string
 import subprocess
 import time
@@ -123,7 +124,7 @@ logger = logging.getLogger("moonraker.moongate")
 # Bumped on each release; surfaced in the /status response so the app's bug
 # reports show which plugin a Pi is actually running - the #1 triage blind spot
 # (an old plugin explains most "works on LAN / fails over tunnel" reports).
-MOONGATE_PLUGIN_VERSION = "0.6.33"
+MOONGATE_PLUGIN_VERSION = "0.6.35"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -166,12 +167,12 @@ AVAHI_SERVICE_TEMPLATE = """<?xml version="1.0" standalone='no'?>
 # ~/.config/moongate/config.json if you ever want a self-hosted backend.
 DEFAULT_SUPABASE_URL = "https://wlmmaoupmupbrrkcjglj.supabase.co"
 
-# v0.6.33 (CF Workers Phase 1): heartbeats go to a Cloudflare Worker that does
+# v0.6.35 (CF Workers Phase 1): heartbeats go to a Cloudflare Worker that does
 # exactly what the printer-heartbeat Edge Function does and writes to the same
 # database (cloudflare/heartbeat-worker). Supabase meters Edge Function calls
-# and heartbeats were ~90 % of them. The Edge Function stays live: a Worker
-# outage or 5xx falls back to it for that beat, and older plugins keep using
-# it. Empty = Supabase only. Used ONLY with the default supabase_url, so a
+# and heartbeats were ~90 % of them. The Edge Function stays live: any beat
+# the Worker itself did not answer (see worker_answered) falls back to it,
+# and older plugins keep using it. Empty = Supabase only. Used ONLY with the default supabase_url, so a
 # self-hosted backend never sends its heartbeats to our Worker; config.json
 # "heartbeat_url" overrides either way ("" switches the Worker off).
 DEFAULT_HEARTBEAT_URL = ""
@@ -205,6 +206,52 @@ ACCESS_TOKEN_ISSUER   = "moongate"
 
 # Enrollment-token format: GATE-XXXX-XXXX, digits only (easy to type on phone)
 CODE_CHARS = string.digits
+
+# /enroll-prepare is signed with a timestamp the server holds to a 60 s window.
+# When it answers 401 and its Date header shows this Pi's clock is off by more
+# than this, the request is retried once on the server's time - a Pi with a
+# wrong clock must still be able to pair (it could before requests were signed).
+ENROLL_SKEW_RETRY_SECONDS = 5
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Log hygiene (0.6.33)
+# ═══════════════════════════════════════════════════════════════════════════════
+# Moonraker logs every request it answers with an error, full URL included,
+# and on our endpoints that URL carries the caller's access token
+# (?mg_token=...). moonraker.log is the file people attach to a support
+# request, so the token has no business in it. The filter below rewrites any
+# log record that carries the parameter before it is written, for the file
+# and the journal alike. The auth proxy installs it in its own process too.
+
+# Two spellings: the URL parameter (mg_token=VALUE) and the way the same
+# argument reads when a dict of request arguments is logged, which Moonraker
+# does in verbose mode ('mg_token': 'VALUE' / "mg_token": "VALUE").
+_TOKEN_IN_LOG = re.compile(
+    r"""(mg_token(?:=|['"]\s*:\s*['"]))[^&\s"',)}]+""")
+REDACTED      = "<redacted>"
+
+
+class _TokenRedactFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            message = record.getMessage()
+            if "mg_token" in message:
+                record.msg  = _TOKEN_IN_LOG.sub(r"\1" + REDACTED, message)
+                record.args = ()
+        except Exception:
+            pass    # log hygiene must never break logging itself
+        return True
+
+
+def install_token_redaction() -> int:
+    """Attach the redaction filter to every handler of the root logger, once
+    each. Returns how many handlers carry it."""
+    handlers = logging.getLogger().handlers
+    for handler in handlers:
+        if not any(isinstance(f, _TokenRedactFilter) for f in handler.filters):
+            handler.addFilter(_TokenRedactFilter())
+    return len(handlers)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -655,6 +702,20 @@ def heartbeat_url_for(cfg: dict) -> str:
     return ""
 
 
+def worker_answered(status: int, answer: dict) -> bool:
+    """True when a reply through the heartbeat Worker's URL is the Worker's
+    own: a success, or one of its JSON errors (they all carry "error").
+
+    Anything else on that URL was answered by Cloudflare's edge instead of
+    our code - a 429 once the plan's daily request quota is used up, a 403
+    from a firewall rule, a 404 if the Worker or its route is ever removed,
+    a 5xx error page - or never arrived (status 0). None of those says
+    anything about this printer, so the beat goes to Supabase instead."""
+    if status in (200, 204):
+        return True
+    return status in (400, 401, 404, 410) and "error" in answer
+
+
 class SupabaseClient:
     """Synchronous HTTP client for our Edge Function endpoints. Synchronous
     because these calls are rare (pairing + heartbeat) and Moonraker plugins
@@ -664,7 +725,7 @@ class SupabaseClient:
         self.url           = url.rstrip("/")
         self.anon_key      = anon_key
         self.heartbeat_url = (heartbeat_url or "").strip()
-        # Fallbacks taken since start (Worker unreachable / 5xx). Surfaced in
+        # Fallbacks taken since start (no answer from the Worker). Surfaced in
         # the status macro so a broken Worker shows up without log digging.
         self.heartbeat_fallbacks = 0
         # Clock delta (local − server) in seconds, taken from the most recent
@@ -717,10 +778,21 @@ class SupabaseClient:
         response has carried a parseable Date header yet."""
         return self._server_skew
 
-    def enroll_prepare(self, pi_public_key_b64: str, token_hash_b64: str) -> tuple[int, dict]:
+    def enroll_prepare(
+        self,
+        pi_public_key_b64: str,
+        token_hash_b64: str,
+        timestamp: int,
+        signature_b64: str,
+    ) -> tuple[int, dict]:
+        """Register the hash of a fresh pairing code for this Pi. Pi-signed
+        (0.6.33) and verified server-side against pi_public_key exactly like
+        the heartbeat, so a pairing for this key can only be opened here."""
         return self._post("/enroll-prepare", {
             "pi_public_key": pi_public_key_b64,
             "token_hash":    token_hash_b64,
+            "timestamp":     timestamp,
+            "signature":     signature_b64,
         })
 
     def heartbeat(
@@ -739,11 +811,11 @@ class SupabaseClient:
         if self.heartbeat_url:
             status, answer = self._post_url(
                 self.heartbeat_url, "heartbeat (worker)", body)
-            # 2xx/4xx from the Worker are authoritative (same answers as the
-            # Edge Function). Only "could not reach it" or a server fault
-            # falls back, with the SAME signed payload: the timestamp is still
-            # inside the 60 s replay window seconds later.
-            if status != 0 and status < 500:
+            # The Worker's own answers are authoritative (the same ones the
+            # Edge Function gives). Everything else falls back, with the
+            # SAME signed payload: the timestamp is still inside the 60 s
+            # replay window seconds later.
+            if worker_answered(status, answer):
                 return status, answer
             self.heartbeat_fallbacks += 1
             logger.warning(
@@ -2402,6 +2474,9 @@ class MoongatePlugin:
     def __init__(self, config: Any) -> None:
         self.server = config.get_server()
 
+        # 0.6.33: keep access tokens out of moonraker.log from here on.
+        install_token_redaction()
+
         # ── v0.6.17: optional [moongate] options in moonraker.conf ───────────
         # Embedded hosts (docs/third-party-printers.md) often can't run
         # install.sh or write ~/.config, so the knobs that matter there live in
@@ -2535,7 +2610,10 @@ class MoongatePlugin:
         # HTTP endpoints
         self.server.register_endpoint("/server/moongate/pair",        ["POST"], self._handle_pair)
         self.server.register_endpoint("/server/moongate/qr",          ["GET"],  self._handle_qr)
-        self.server.register_endpoint("/server/moongate/status",      ["GET"],  self._handle_status)
+        # 0.6.34: /status answers POST too, so the app can send the access
+        # token in the JSON body (Moonraker merges a JSON body into the request
+        # arguments) and keep it out of the URL. GET stays for older apps.
+        self.server.register_endpoint("/server/moongate/status",      ["GET", "POST"], self._handle_status)
         self.server.register_endpoint("/server/moongate/control",     ["POST"], self._handle_control)
         self.server.register_endpoint("/server/moongate/reset-owner", ["POST"], self._handle_reset_owner)
         self.server.register_endpoint("/server/moongate/pair-page",   ["GET"],  self._handle_pair_page)
@@ -2564,8 +2642,11 @@ class MoongatePlugin:
             f"{self.owner.owner_user_id[:8]}.../{self.owner.printer_id[:8]}..."
             if self.owner else "unpaired"
         )
-        logger.info("Moongate v0.3 plugin loaded. Owner: %s. Tunnel: %s",
-                    owner_str, _get_tunnel_url() or "not up")
+        # The version is in the line so the log itself says which build is
+        # running (0.6.33; it used to read "v0.3" whatever the version).
+        logger.info("Moongate plugin %s loaded. Owner: %s. Tunnel: %s",
+                    MOONGATE_PLUGIN_VERSION, owner_str,
+                    _get_tunnel_url() or "not up")
 
         # v0.4.4: defensive re-write of the Avahi service file if the Pi
         # is paired but the file isn't there. Covers (a) upgrade from
@@ -2669,9 +2750,34 @@ class MoongatePlugin:
 
     @staticmethod
     def _generate_enrollment_token() -> str:
-        part1 = "".join(random.choices(CODE_CHARS, k=4))
-        part2 = "".join(random.choices(CODE_CHARS, k=4))
+        # secrets, not random: the code is a credential for its 10 minutes.
+        part1 = "".join(secrets.choice(CODE_CHARS) for _ in range(4))
+        part2 = "".join(secrets.choice(CODE_CHARS) for _ in range(4))
         return f"GATE-{part1}-{part2}"
+
+    def _enroll_signed(self, hash_b64: str) -> tuple[int, dict]:
+        """POST /enroll-prepare for `hash_b64`, signed with the device key.
+
+        The signature covers a timestamp, so a Pi whose clock is wrong would
+        be refused (401). The server's Date header tells us by how much, and
+        one retry on the server's time gets the pairing through."""
+        pk_b64 = self.device.public_key_b64
+
+        def attempt(ts: int) -> tuple[int, dict]:
+            canonical = f"moongate-enroll\n{pk_b64}\n{hash_b64}\n{ts}".encode()
+            return self.sb.enroll_prepare(
+                pk_b64, hash_b64, ts, self.device.sign_b64(canonical))
+
+        status, body = attempt(int(time.time()))
+        if status == 401:
+            skew = self.sb.clock_skew_seconds()
+            if skew is not None and abs(skew) > ENROLL_SKEW_RETRY_SECONDS:
+                logger.warning(
+                    "enroll-prepare refused the request and this Pi's clock "
+                    "is %+.0f s off the server's - retrying on server time. "
+                    "Remote access needs the clock fixed (NTP).", skew)
+                status, body = attempt(int(time.time() - skew))
+        return status, body
 
     def _lan_qr_payload(self) -> Optional[str]:
         """LAN-only QR: ``moongate://lan?v=1&ip=<lan-ip>&port=<http-port>&name=<host>``.
@@ -2716,7 +2822,7 @@ class MoongatePlugin:
         raw  = self._generate_enrollment_token()
         hash_b64 = _b64std(hashlib.sha256(raw.encode()).digest())
 
-        status, body = self.sb.enroll_prepare(self.device.public_key_b64, hash_b64)
+        status, body = self._enroll_signed(hash_b64)
         if status not in (200, 204):
             logger.error("enroll-prepare failed: HTTP %s %s", status, body)
             return None
@@ -3690,19 +3796,35 @@ class MoongatePlugin:
             self.heartbeat.request_immediate_send()
         return claims
 
-    def _is_lan_request(self, webrequest: Any) -> bool:
-        """Heuristic: True iff the requester appears to be on the local LAN."""
+    @staticmethod
+    def _request_ip(webrequest: Any) -> str:
+        """The requester's address as Moonraker reports it ('' when it does
+        not say), with an IPv4-mapped IPv6 prefix removed."""
         ip = None
         for attr in ("ip_addr", "remote_ip", "_ip"):
             ip = getattr(webrequest, attr, None)
             if ip:
                 break
         if not ip:
-            return False  # fail closed
-
+            return ""
         ip_str = str(ip)
-        if ip_str.startswith("::ffff:"):
+        if ip_str.lower().startswith("::ffff:"):
             ip_str = ip_str[7:]
+        return ip_str
+
+    def _is_loopback_request(self, webrequest: Any) -> bool:
+        """True iff the request reached Moonraker from this host itself. That
+        is also where everything the auth proxy forwards arrives from (it
+        drops the client-address headers), so a loopback caller says nothing
+        about where the request really started."""
+        ip_str = self._request_ip(webrequest)
+        return ip_str in ("::1", "localhost") or ip_str.startswith("127.")
+
+    def _is_lan_request(self, webrequest: Any) -> bool:
+        """Heuristic: True iff the requester appears to be on the local LAN."""
+        ip_str = self._request_ip(webrequest)
+        if not ip_str:
+            return False  # fail closed
 
         if ip_str in ("127.0.0.1", "::1", "localhost"):
             return True
@@ -4037,9 +4159,16 @@ class MoongatePlugin:
         """LAN-only owner reset (no token required by design; LAN access is
         a stronger signal than a JWT for recovery). Same semantics as the
         MOONGATE_RESET_OWNER macro: wipes local owner.json AND attempts
-        a Pi-signed force-release of the cloud row."""
-        if not self._is_lan_request(webrequest):
-            raise self.server.error("Reset must be triggered from the local LAN", 403)
+        a Pi-signed force-release of the cloud row.
+
+        0.6.33: the caller must be ANOTHER device on the LAN. A loopback
+        caller is refused, because requests the auth proxy forwards reach
+        Moonraker from loopback too. On the Pi itself, use the macro."""
+        if (self._is_loopback_request(webrequest)
+                or not self._is_lan_request(webrequest)):
+            raise self.server.error(
+                "Reset must be triggered from another device on the local "
+                "network, or with MOONGATE_RESET_OWNER in the console", 403)
         had_owner, cloud_status = await self._do_factory_reset()
         return {
             "ok":           True,

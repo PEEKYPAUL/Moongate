@@ -2,6 +2,12 @@
 
 What changed in each Moongate release, newest first, in plain language. The full technical write-up of every change is in the pull request that shipped it (linked from each GitHub release) and in the commit history.
 
+## v0.9.87
+
+- Security hardening: the app now sends its access token inside the request instead of in the web address, so it stays out of the printer's logs (the status check needs plugin 0.6.34)
+- Plugin 0.6.33 and 0.6.34: the printer signs its pairing requests and hides access tokens in its own logs
+- Update badge now nudges for plugin 0.6.34
+
 ## v0.9.86
 
 - A new switch under Print notifications, Show only active prints, keeps the all-printers status bar to the printers that are printing, heating, paused or in error; a finished print drops off it the moment it completes

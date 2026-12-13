@@ -33,6 +33,9 @@ export interface Env {
 
 export const REPLAY_WINDOW_SECONDS = 60;
 export const MAX_TUNNEL_URL_LENGTH = 256;
+// A real heartbeat is about 500 bytes. Anything bigger is refused before it
+// is parsed, so an oversized body costs no CPU time.
+export const MAX_BODY_BYTES        = 4096;
 
 // ---- responses (same shapes as supabase/functions/_shared/responses.ts) ----
 
@@ -160,9 +163,14 @@ export async function handleHeartbeat(
   if (req.method === "OPTIONS") return empty(204);
   if (req.method !== "POST") return notAllowed();
 
+  if (Number(req.headers.get("content-length") ?? "0") > MAX_BODY_BYTES) {
+    return badRequest("body too large");
+  }
   let body: { pi_public_key?: unknown; tunnel_url?: unknown; timestamp?: unknown; signature?: unknown };
   try {
-    body = await req.json();
+    const raw = await req.text();
+    if (raw.length > MAX_BODY_BYTES) return badRequest("body too large");
+    body = JSON.parse(raw);
   } catch {
     return badRequest("invalid_json");
   }

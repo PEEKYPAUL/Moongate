@@ -19,6 +19,7 @@ import '../models/printer_config.dart';
 import '../models/widget_snapshot.dart';
 import 'app_l10n_loader.dart';
 import 'heatsoak_timers.dart';
+import 'plugin_request.dart';
 import 'print_control_service.dart';
 import 'print_progress.dart';
 import 'printer_access_cache.dart';
@@ -904,13 +905,21 @@ class _PrintTaskHandler extends TaskHandler {
       // as the dashboard poll does, so the plugin (0.6.30+) folds that one in
       // and the heat-soak / cool-down alerts judge the same reading the tile
       // shows. Older plugins ignore the parameter.
-      final uri = Uri.parse(
-          '$base/server/moongate/status?mg_token=${Uri.encodeComponent(token)}'
-          '&chamber=${Uri.encodeComponent(chamberSensor ?? 'auto')}');
-      final resp = await http.get(uri).timeout(const Duration(seconds: 6));
+      // v0.9.87: token in the request body, not the URL - the same call
+      // the dashboard poll makes (plugin_request.dart).
+      final resp = await fetchPluginStatus(
+        printerId: printerId,
+        base:      base,
+        token:     token,
+        isLan:     isLan,
+        chamber:   chamberSensor ?? 'auto',
+        timeout:   const Duration(seconds: 6),
+      );
       if (resp.statusCode != 200) return null;
       final body = jsonDecode(resp.body) as Map<String, dynamic>;
       final result = body['result'] as Map<String, dynamic>?;
+      PluginStatusTransport.noteVersion(
+          printerId, result?['plugin_version'] as String?);
       final status = result?['status'] as Map<String, dynamic>?;
       if (status == null) return null;
 

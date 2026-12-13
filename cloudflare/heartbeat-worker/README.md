@@ -14,8 +14,11 @@ fits Cloudflare's free plan (100k requests a day).
 **What stays the same:** the app is unchanged. The tunnel URL is encrypted
 with the same key as before, so `printer-access` on Supabase still decrypts
 it. The Supabase `printer-heartbeat` function stays deployed for older plugins
-and as the fallback: plugin 0.6.33+ sends to the Worker and only falls back
-to Supabase when the Worker cannot be reached or answers 5xx.
+and as the fallback: plugin 0.6.35+ sends to the Worker and falls back to
+Supabase for any beat the Worker itself did not answer. That covers an
+unreachable Worker and a 5xx, and also every answer Cloudflare gives in the
+Worker's place: a 429 once the plan's daily quota is used up, a 403 from a
+firewall rule, a 404 if the Worker is ever removed.
 
 ## Files
 
@@ -28,7 +31,8 @@ to Supabase when the Worker cannot be reached or answers 5xx.
 1. **Deploy access.** In Cloudflare: My Profile, API Tokens, Create Token,
    template "Edit Cloudflare Workers". In GitHub: Settings, Secrets and
    variables, Actions, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-2. **First deploy.** GitHub Actions, "Deploy heartbeat Worker", Run workflow.
+2. **First deploy.** GitHub Actions, "Deploy heartbeat Worker", Run workflow
+   on `master` (the job refuses any other branch).
    The Worker appears as `moongate-heartbeat` on the account's
    `*.workers.dev` subdomain.
 3. **Worker secrets.** Cloudflare dashboard, Workers, `moongate-heartbeat`,

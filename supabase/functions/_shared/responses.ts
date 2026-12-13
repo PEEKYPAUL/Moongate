@@ -54,6 +54,20 @@ export function serviceUnavailable(retryAfterSeconds: number): Response {
   );
 }
 
+export function tooManyRequests(retryAfterSeconds: number): Response {
+  return new Response(
+    JSON.stringify({ error: "too_many_requests", retry_after: retryAfterSeconds }),
+    {
+      status: 429,
+      headers: { ...JSON_HEADERS, "Retry-After": retryAfterSeconds.toString() },
+    },
+  );
+}
+
+export function upgradeRequired(detail: string): Response {
+  return jsonResponse({ error: "upgrade_required", detail }, 426);
+}
+
 export function badRequest(detail = "bad_request"): Response {
   return jsonResponse({ error: "bad_request", detail }, 400);
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v0.6.33 (CF Workers Phase 1): heartbeats go to the Cloudflare Worker and
+"""v0.6.35 (CF Workers Phase 1): heartbeats go to the Cloudflare Worker and
 fall back to the Supabase Edge Function only when the Worker cannot answer.
 
 Stdlib-only, same loader as test_heartbeat_pair_window.py:
@@ -86,6 +86,38 @@ def test_worker_5xx_falls_back():
     assert _beat(sb) == (404, {"error": "not_found"})
     assert len(calls) == 2
     assert sb.heartbeat_fallbacks == 1
+
+
+def test_answers_from_cloudflare_itself_fall_back():
+    # Not the Worker's JSON: Cloudflare's edge answering for it. The body
+    # arrives as {} (it is HTML or plain text, not JSON).
+    for status in (429, 403, 404, 401, 400, 410, 405, 302, 503):
+        sb, calls = _client([(status, {}), (204, {})])
+        assert _beat(sb) == (204, {}), status
+        assert len(calls) == 2, status
+        assert calls[1][0] == mg.DEFAULT_SUPABASE_URL + "/functions/v1/printer-heartbeat"
+        assert calls[0][1] == calls[1][1], status
+        assert sb.heartbeat_fallbacks == 1, status
+
+
+def test_a_json_error_with_an_unknown_status_falls_back():
+    # Only the statuses the Worker is written to give count as its answer.
+    for status in (429, 403, 405):
+        sb, calls = _client([(status, {"error": "whatever"}), (204, {})])
+        assert _beat(sb) == (204, {}), status
+        assert sb.heartbeat_fallbacks == 1, status
+
+
+def test_worker_answered():
+    assert mg.worker_answered(204, {}) and mg.worker_answered(200, {})
+    assert mg.worker_answered(404, {"error": "not_found"})
+    assert mg.worker_answered(410, {"error": "printer_released"})
+    assert mg.worker_answered(401, {"error": "unauthorized"})
+    assert mg.worker_answered(400, {"error": "bad_request", "detail": "x"})
+    assert not mg.worker_answered(404, {})
+    assert not mg.worker_answered(0, {"error": "timed out"})
+    assert not mg.worker_answered(500, {"error": "internal_error"})
+    assert not mg.worker_answered(429, {})
 
 
 def test_no_worker_url_goes_straight_to_supabase():

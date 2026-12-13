@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  handleHeartbeat, isMuted, bytesToBase64, base64ToBytes, type Env,
+  handleHeartbeat, isMuted, bytesToBase64, base64ToBytes, MAX_BODY_BYTES, type Env,
 } from "../src/index.ts";
 
 const NOW = 1_800_000_000;
@@ -148,6 +148,26 @@ test("malformed requests are 400, other methods 405, preflight 204", async () =>
   assert.equal((await handleHeartbeat(post({ pi_public_key: bytesToBase64(new Uint8Array(32)), tunnel_url: "x".repeat(257), timestamp: NOW, signature: "x" }), env(), fetchImpl, clock)).status, 400);
   assert.equal((await handleHeartbeat(new Request("https://hb.example/"), env(), fetchImpl, clock)).status, 405);
   assert.equal((await handleHeartbeat(new Request("https://hb.example/", { method: "OPTIONS" }), env(), fetchImpl, clock)).status, 204);
+});
+
+test("an oversized body is 400 before it is parsed or reaches the database", async () => {
+  const { calls, fetchImpl } = rpcAnswer("ok");
+  const { priv, pubB64 } = await piKeys();
+  const good = await signedBody(priv, pubB64);
+  // Valid and signed, but padded past the cap.
+  const padded = JSON.stringify({ ...good, pad: "x".repeat(MAX_BODY_BYTES) });
+  const res = await handleHeartbeat(post(null, "", padded), env(), fetchImpl, clock);
+  assert.equal(res.status, 400);
+  assert.deepEqual(await res.json(), { error: "bad_request", detail: "body too large" });
+  // A declared length over the cap is refused without reading the body.
+  const declared = new Request("https://hb.example/", {
+    method: "POST", body: JSON.stringify(good),
+    headers: { "Content-Type": "application/json", "content-length": String(MAX_BODY_BYTES + 1) },
+  });
+  assert.equal((await handleHeartbeat(declared, env(), fetchImpl, clock)).status, 400);
+  assert.equal(calls.length, 0);
+  // The same heartbeat without the padding still lands.
+  assert.equal((await handleHeartbeat(post(good), env(), fetchImpl, clock)).status, 204);
 });
 
 test("a database failure is 500, not a false 404", async () => {
