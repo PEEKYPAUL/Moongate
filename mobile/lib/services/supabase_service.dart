@@ -650,6 +650,8 @@ class SupabaseService {
   /// Throws:
   ///   • [PairingNotFoundException] for 404 - token expired / used / mismatched
   ///   • [PairingConflictException] for 409 - Pi already paired (run RESET_OWNER)
+  ///   • [PairingRateLimitedException] for 429 - too many wrong codes in the
+  ///     last hour from this app
   ///   • [Exception] for any other failure
   Future<String> claimPrinter({
     required String  enrollmentToken,
@@ -673,8 +675,8 @@ class SupabaseService {
     } on FunctionException catch (e) {
       // supabase_flutter throws FunctionException for non-2xx before our
       // own status-based checks can run. Translate to our typed exceptions.
-      if (e.status == 404) throw PairingNotFoundException();
-      if (e.status == 409) throw PairingConflictException();
+      final typed = pairingExceptionForStatus(e.status);
+      if (typed != null) throw typed;
       throw Exception('printer-claim returned HTTP ${e.status}: ${e.details}');
     }
   }
@@ -993,6 +995,27 @@ class PairingConflictException implements Exception {
   @override
   String toString() =>
       'This printer is already paired with another account. Run MOONGATE_RESET_OWNER on the Pi.';
+}
+
+/// The pairing service counts wrong codes per app and answers 429 once
+/// there have been too many inside an hour, for a correct code too.
+class PairingRateLimitedException implements Exception {
+  @override
+  String toString() =>
+      'Too many wrong pairing codes. Wait an hour, then run MOONGATE_PAIR on the printer again.';
+}
+
+/// The typed pairing failure for a /printer-claim HTTP status, or null when
+/// the status has no message of its own (the caller then reports the raw
+/// status). Apart from [SupabaseService.claimPrinter] so the mapping can be
+/// tested without a Supabase client.
+Exception? pairingExceptionForStatus(int status) {
+  switch (status) {
+    case 404: return PairingNotFoundException();
+    case 409: return PairingConflictException();
+    case 429: return PairingRateLimitedException();
+  }
+  return null;
 }
 
 class PrinterNotFoundException implements Exception {
