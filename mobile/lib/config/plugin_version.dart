@@ -52,7 +52,16 @@
 /// the printer page's Mainsail / Fluidd switch runs on
 /// (services/frontend_choice.dart). An older plugin lists nothing, so the
 /// page shows no switch.
-const String kCurrentPluginVersion = '0.6.32';
+///
+/// 0.6.33 was a plugin-only release: the Pi signs the request that opens a
+/// pairing, the access token is kept out of Moonraker's log and off the URLs
+/// the auth proxy forwards, and the load line names the plugin version.
+///
+/// 0.6.34 (v0.9.87) lets `/server/moongate/status` answer POST, so the app
+/// can send its access token in the request body instead of the URL
+/// (services/plugin_request.dart, kStatusPostMinPlugin). An older plugin
+/// answers that POST with 405 and is then asked the old way.
+const String kCurrentPluginVersion = '0.6.34';
 
 /// True when [reported] is an older plugin version than
 /// [kCurrentPluginVersion]. A null/empty [reported] is a pre-v0.6.4 plugin

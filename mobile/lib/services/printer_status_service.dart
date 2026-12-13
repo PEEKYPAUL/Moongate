@@ -11,6 +11,7 @@ import '../models/printer_config.dart';
 import '../models/temp_watch.dart';
 import 'frontend_choice.dart';
 import 'lan_discovery_service.dart';
+import 'plugin_request.dart';
 import 'print_progress.dart';
 import 'printer_access_cache.dart';
 import 'printer_liveness_service.dart';
@@ -832,19 +833,25 @@ class PrinterStatusService {
     required bool          tunnelReady,
   }) async {
     try {
-      final uri = Uri.parse(
-        '$baseUrl/server/moongate/status?mg_token=${Uri.encodeComponent(access.accessToken)}'
-        // v0.9.77: name the chamber sensor the user picked (or "auto") so the
-        // plugin (0.6.30+) folds that one in and judges its temperature
-        // watches against it. Older plugins ignore the parameter.
-        '&chamber=${Uri.encodeComponent(_liveChamberSensor ?? 'auto')}',
-      );
       // LAN: fast-fail at 2s so off-LAN polling doesn't stall.
       // Tunnel: 8s for Cloudflare Quick Tunnel cold-start latency.
       final timeout = isLan
           ? const Duration(seconds: 2)
           : const Duration(seconds: 8);
-      final response = await http.get(uri).timeout(timeout);
+      // v0.9.87: the access token goes in the request body, not the URL
+      // (plugin_request.dart); a plugin older than 0.6.34 is asked the old
+      // way after its first 405.
+      // v0.9.77: name the chamber sensor the user picked (or "auto") so the
+      // plugin (0.6.30+) folds that one in and judges its temperature
+      // watches against it. Older plugins ignore the parameter.
+      final response = await fetchPluginStatus(
+        printerId: config.id,
+        base:      baseUrl,
+        token:     access.accessToken,
+        isLan:     isLan,
+        chamber:   _liveChamberSensor ?? 'auto',
+        timeout:   timeout,
+      );
       if (response.statusCode == 401) {
         _lastEndpointReason = 'http_401';
         return null;
@@ -858,6 +865,8 @@ class PrinterStatusService {
       final result = body['result'] as Map<String, dynamic>;
       final status = Map<String, dynamic>.from(
           result['status'] as Map<String, dynamic>);
+      PluginStatusTransport.noteVersion(
+          config.id, result['plugin_version'] as String?);
 
       if (_chamberKey != null && status[_chamberKey!] == null) {
         await _supplementaryChamberQuery(baseUrl, access.accessToken, status,

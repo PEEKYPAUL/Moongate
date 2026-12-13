@@ -55,6 +55,8 @@ Since v0.9.84 (plugin 0.6.32) the app may also send an `mg_ui=<type>` cookie nam
 
 Since plugin 0.6.33 the proxy also consumes the `mg_token` query parameter. Once the token is verified it is removed from every forwarded URL except the plugin's own endpoints under `/server/moongate/` (they re-verify it to keep the owner binding in step), so it does not reach nginx's access log, and the proxy's own journal lines carry the path only. Headers that name the client's address (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`) are dropped as well: Moonraker sees every tunnel request as coming from the Pi itself, whatever the client sends.
 
+From app v0.9.87 the app no longer uses the query parameter for its own requests. Calls to the plugin's endpoints carry the token in the JSON body, on the LAN and through the tunnel alike, and through the tunnel the same token also rides in the `Authorization` header for the proxy. Camera frames through the tunnel use the header alone. The status call needs plugin 0.6.34, which accepts it as a POST; an older plugin answers 405 and the app then asks that printer the old way. The query parameter stays accepted, for older app versions.
+
 Moonraker itself logs any request it answers with an error together with its full URL. From plugin 0.6.33 the plugin filters those log records, so the value of `mg_token` is written to `moonraker.log` and the journal as `<redacted>`.
 
 If none of those is valid, the proxy returns `401 Unauthorized` with:

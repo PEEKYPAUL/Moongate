@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 
 import '../l10n/app_localizations.dart';
 import '../providers/settings_provider.dart';
+import '../services/plugin_request.dart';
 import '../services/webcam_fetch_diag.dart';
 import 'app_icons.dart';
 
@@ -277,8 +278,12 @@ class _WebcamViewState extends ConsumerState<WebcamView>
       // Generous 8 s timeout - uv4l-mjpeg has been observed to take 3 s+ per
       // snapshot on first wake. Better to block the loop briefly and get a
       // frame than spin-fail and never display anything.
-      final resp =
-          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
+      // v0.9.87: a tunnel URL's token goes out as a header, not in the
+      // address (frameRequestFor); a LAN URL is fetched exactly as before.
+      final frame = frameRequestFor(url);
+      final resp = await http
+          .get(frame.uri, headers: frame.headers)
+          .timeout(const Duration(seconds: 8));
       if (!mounted) return;
       if (resp.statusCode == 200 && _looksLikeImage(resp.bodyBytes)) {
         _storeFrame(resp.bodyBytes);
@@ -307,7 +312,8 @@ class _WebcamViewState extends ConsumerState<WebcamView>
     final client = http.Client();
     String result = 'error';
     try {
-      final req = http.Request('GET', Uri.parse(url));
+      final frame = frameRequestFor(url);
+      final req = http.Request('GET', frame.uri)..headers.addAll(frame.headers);
       final resp = await client.send(req).timeout(const Duration(seconds: 8));
       if (resp.statusCode != 200) {
         result = 'http ${resp.statusCode}';
