@@ -503,6 +503,8 @@ class _PairingScreenState extends State<PairingScreen> {
       if (mounted) setState(() { _error = e.toString(); _loading = false; });
     } on PairingConflictException catch (e) {
       if (mounted) setState(() { _error = e.toString(); _loading = false; });
+    } on PairingRateLimitedException catch (e) {
+      if (mounted) setState(() { _error = e.toString(); _loading = false; });
     } catch (e) {
       if (mounted) setState(() { _error = l.pairingErrorFailed(e.toString()); _loading = false; });
     }
