@@ -14,6 +14,35 @@ import 'printer_access_cache.dart';
 import 'printer_registry.dart';
 import 'supabase_service.dart';
 
+/// v0.9.88: page fixes the app applies to a web interface after it loads.
+/// Today there is one. 0xUI pins its own top bar (logo, printer name,
+/// emergency stop, notifications, settings, power) with
+/// `top: env(safe-area-inset-top)`; inside the app the page already sits
+/// below Moongate's bar, so the pinned bar hangs a status-bar's height down
+/// the page with the dashboard showing through above it. Paul's call
+/// (18/12/2026): hide it in the app. The rule only applies on a page that
+/// names itself 0xUI, and adding it twice is a no-op, so it is safe to run on
+/// every page finish and on every warm page the screen adopts.
+const String kWebUiTweaksJs = '''
+(function () {
+  if (document.getElementById('mg-ui-tweaks')) return;
+  if (!document.querySelector(
+      'meta[name="apple-mobile-web-app-title"][content="0xUI"]')) return;
+  var s = document.createElement('style');
+  s.id = 'mg-ui-tweaks';
+  s.textContent = 'header.shell-top{display:none!important}';
+  (document.head || document.documentElement).appendChild(s);
+})();
+''';
+
+/// Runs [kWebUiTweaksJs] on [controller]; a page that is gone or still blank
+/// simply does not get it (the next page finish tries again).
+Future<void> applyWebUiTweaks(WebViewController controller) async {
+  try {
+    await controller.runJavaScript(kWebUiTweaksJs);
+  } catch (_) {}
+}
+
 /// Build a [WebViewController] with media autoplay enabled - the one factory
 /// behind both the printer screen and the prewarm below, so every Mainsail/
 /// Fluidd WebView behaves the same. Mainsail renders a go2rtc / WebRTC webcam
@@ -243,6 +272,7 @@ class PrinterWebViewCache with WidgetsBindingObserver {
       final loaded = Completer<bool>();
       controller.setNavigationDelegate(NavigationDelegate(
         onPageFinished: (_) {
+          applyWebUiTweaks(controller);
           if (!loaded.isCompleted) loaded.complete(true);
         },
         onWebResourceError: (err) {
