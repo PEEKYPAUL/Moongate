@@ -5,7 +5,7 @@ What changed in each Moongate release, newest first, in plain language. The full
 ## v0.9.88
 
 - 0xUI support: a printer that serves 0xUI beside Mainsail or Fluidd now lists it on the printer page's switch button, at home and away (needs plugin 0.6.35)
-- In the app, 0xUI's own pinned top bar is hidden: it sat part-way down the page and covered the controls
+- In the app, 0xUI's own pinned top bar is hidden (it sat part-way down the page and covered the controls) and the empty band under its bottom tabs is gone
 - Pairing: a clear message when too many wrong codes have been tried
 - Update badge now nudges for plugin 0.6.35
 

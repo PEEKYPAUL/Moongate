@@ -20,7 +20,11 @@ import 'supabase_service.dart';
 /// `top: env(safe-area-inset-top)`; inside the app the page already sits
 /// below Moongate's bar, so the pinned bar hangs a status-bar's height down
 /// the page with the dashboard showing through above it. Paul's call
-/// (18/12/2026): hide it in the app. The rule only applies on a page that
+/// (18/12/2026): hide it in the app. The same inset pads 0xUI's bottom tab
+/// bar (`6px + env(safe-area-inset-bottom)`) although the page already ends
+/// above the system buttons, leaving an empty band under the tabs; the tab
+/// bar and the page's matching bottom padding go back to their plain
+/// values. The rules only apply on a page that
 /// names itself 0xUI, and adding it twice is a no-op, so it is safe to run on
 /// every page finish and on every warm page the screen adopts.
 const String kWebUiTweaksJs = '''
@@ -30,7 +34,9 @@ const String kWebUiTweaksJs = '''
       'meta[name="apple-mobile-web-app-title"][content="0xUI"]')) return;
   var s = document.createElement('style');
   s.id = 'mg-ui-tweaks';
-  s.textContent = 'header.shell-top{display:none!important}';
+  s.textContent = 'header.shell-top{display:none!important}' +
+      'nav.shell-tabs{padding-bottom:6px!important}' +
+      '.shell--mobile .shell__main{padding-bottom:68px!important}';
   (document.head || document.documentElement).appendChild(s);
 })();
 ''';
