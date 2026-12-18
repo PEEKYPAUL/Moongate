@@ -1,0 +1,20 @@
+# Moongate printer heartbeat Worker (CF Workers Phase 1).
+# Deploy: see README.md in this folder. Secrets are set with
+# `wrangler secret put`, never committed.
+name               = "moongate-heartbeat"
+main               = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev        = true
+
+# Keep the request log: the meter-watch forensics (per-IP / per-status
+# counts) need a Cloudflare twin of the Supabase Logs Explorer recipes.
+[observability]
+enabled = true
+
+[vars]
+SUPABASE_URL = "https://wlmmaoupmupbrrkcjglj.supabase.co"
+# MOONGATE_MUTED_IPS is optional; set it as a var here or a secret.
+
+# Secrets (wrangler secret put NAME):
+#   SUPABASE_SERVICE_ROLE_KEY
+#   MOONGATE_TUNNEL_URL_KEY   (the SAME value as the Supabase Edge env)
