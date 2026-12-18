@@ -51,7 +51,7 @@ Every request through `https://<your-tunnel>.trycloudflare.com` reaches the auth
 2. `mg_token=<token>` cookie
 3. `mg_token=<token>` query parameter
 
-Since v0.9.84 (plugin 0.6.32) the app may also send an `mg_ui=<type>` cookie naming the web interface it wants (`mainsail`, `fluidd`). It is not a credential and grants nothing: the proxy only consults it *after* the token check passes, it can only select an interface type the plugin's own localhost probe listed in `~/.config/moongate/frontends.json` (never a port or address of the cookie's choosing), and any other value falls back to the default upstream. Both cookies are stripped before the request is forwarded, so neither reaches Moonraker or nginx.
+Since v0.9.84 (plugin 0.6.32) the app may also send an `mg_ui=<type>` cookie naming the web interface it wants (`mainsail`, `fluidd`, and from plugin 0.6.35 `0xui`). It is not a credential and grants nothing: the proxy only consults it *after* the token check passes, it can only select an interface type the plugin's own localhost probe listed in `~/.config/moongate/frontends.json` (never a port or address of the cookie's choosing), and any other value falls back to the default upstream. Both cookies are stripped before the request is forwarded, so neither reaches Moonraker or nginx.
 
 Since plugin 0.6.33 the proxy also consumes the `mg_token` query parameter. Once the token is verified it is removed from every forwarded URL except the plugin's own endpoints under `/server/moongate/` (they re-verify it to keep the owner binding in step), so it does not reach nginx's access log, and the proxy's own journal lines carry the path only. Headers that name the client's address (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`) are dropped as well: Moonraker sees every tunnel request as coming from the Pi itself, whatever the client sends.
 
@@ -273,6 +273,16 @@ The update banner can download and install a new version **without leaving the a
 - On any failure (network, or the user declining the permission) it falls back to opening the release in the browser. The updater never installs anything the user couldn't already install by hand from the Releases page.
 
 ---
+
+## Messages from the developer (v0.9.89)
+
+From v0.9.89 the app downloads one public file, `docs/announcements.json` on this repository's `master` branch, each time the dashboard opens, and may show one message from it as a dialog.
+
+- **What is sent:** an ordinary web request for a public file. No account, identifier or printer detail goes with it. Every build and mode makes it, so GitHub sees the device's IP address, as the privacy policy says.
+- **Who can post:** only someone who can commit to this repository. There is no server-side switch, database row or API behind it.
+- **What a message can do:** show plain text and, optionally, one button. The text is never rendered as markup. The button only opens an `https://` address in the phone's browser, outside the app; any other kind of address is dropped.
+- **What it cannot do:** reach a printer, change a setting, run anything, or show more than once per phone.
+- **Separately, on a 0xUI page:** the app adds a style rule that hides 0xUI's own top bar and removes spare padding under its tabs. It changes how the page looks, nothing else.
 
 ## How to audit Moongate yourself
 

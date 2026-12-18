@@ -348,6 +348,22 @@ From **v0.9.84** with **plugin 0.6.32**, the printer page gets a button first in
 - **Three or more interfaces** (say OctoPrint as well): the button opens an "Open with" list instead of toggling.
 - **The dashboard tile shows the other logo while the printer is off.** The tile follows your pick, so a Fluidd pick shows the Fluidd mark; it is a label, not an error.
 
+### 0xUI (v0.9.89+, plugin 0.6.35)
+
+[0xUI](https://github.com/infrarotlaser/0xui) is a redesign of Mainsail. From **v0.9.89** with **plugin 0.6.35** Moongate lists it as its own interface, with its own mark on the switch.
+
+- **0xUI is installed but the app only offers Mainsail.** Update the plugin to 0.6.35 or newer. Older plugins read 0xUI's page, saw that it describes itself as based on Mainsail, and filed it as a second Mainsail.
+- **0xUI's own top bar (logo, printer name, stop, bell, settings, power) is missing in the app.** That is on purpose. Inside the app that bar sat part-way down the page and covered the controls, so Moongate hides it. Use the app's own controls, or open 0xUI in a browser for its settings.
+- **Running 0xUI beside Mainsail** (rather than in Mainsail's place): give it its own folder and its own nginx site on another port, the same way a second Fluidd is set up. The two share their saved layout and settings in Moonraker, so a change made in one can show in the other.
+
+## A message from the developer appeared when I opened the app (v0.9.89+)
+
+Moongate can show a short message from its developer, for example about a planned pause in remote access or an update you need. It appears once, a few seconds after the dashboard opens, with a **Got it** button and sometimes a link.
+
+- **It shows once per phone.** After Got it (or the link) it does not come back.
+- **Nothing about you is sent to fetch it.** The app downloads one small public file from GitHub; see the privacy policy.
+- **No message ever appears?** That is the normal state: most of the time there is nothing to say. Without a connection the app simply skips the check.
+
 ## The printer page turned into GitHub, Spoolman or the docs, and nothing brings Mainsail back
 
 Mainsail and Fluidd link out all over the place - a commit hash in the Update Manager opens GitHub, the AFC panel links to Spoolman, the sidebar links to the docs - and on a desktop those open in a new browser tab. Up to v0.9.69 the printer page in Moongate followed the link instead, and because Moongate keeps each printer's page alive for instant re-opening, the printer *became* that page: Back returned to the dashboard, opening the printer again showed GitHub, and nothing in Moongate led back. From **v0.9.70** a link to anything other than the printer's own address opens in an in-app browser tab (Android) or a Safari view (iPhone) with its own Close, and the printer page stays put; a page that has still ended up elsewhere is put back on the printer when you open it. Away from home (over the tunnel) a link into the printer's own network, such as Spoolman on the Pi, shows a note that it can't be reached from there: the tunnel only carries the printer page itself, not the other services on the Pi. On an older build, the **refresh arrow** in the printer page's top bar reloads the printer from scratch, which brings Mainsail back.
@@ -592,6 +608,15 @@ To reconnect it to the app, just run **`MOONGATE_PAIR`** in the Klipper console 
 In **v0.4.2+** the recovery is one macro: `MOONGATE_RESET_OWNER` on the Pi (Klipper console) wipes the local owner record **and** releases the cloud-side association (the Pi signs the release request with its own device key - same key it already uses for heartbeats). Then `MOONGATE_PAIR` and pair again from any app install.
 
 Before v0.4.2 the cloud row could be orphaned by a fresh app install (new anonymous identity), which would cause `already_paired` on re-pair. That's gone now - the Pi can clean up its own cloud row without the original app being reachable.
+
+## Pairing says "Too many wrong pairing codes" (or a fresh code keeps being refused)
+
+Wrong pairing codes are counted. After **ten** wrong, expired or already-used codes inside an hour from the same phone, pairing is paused for that phone for the rest of the hour, even for a correct code. It is there to stop anyone guessing codes.
+
+- **Wait an hour**, then run `MOONGATE_PAIR` on the printer again for a fresh code and pair as normal. Nothing on the printer needs resetting, and other phones are not affected.
+- **What you see while paused depends on the app version.** Newer apps say "Too many wrong pairing codes. Wait an hour, then run MOONGATE_PAIR on the printer again." Apps up to v0.9.87 can show "Pairing failed ... HTTP 429" instead, or keep saying the code is expired or already used even though it is fresh.
+- **The usual cause is an old code.** A code lasts 10 minutes and works once, so always use the one from the newest `MOONGATE_PAIR`.
+- **Scanning the QR** avoids typing mistakes altogether.
 
 ## Every tile says "Offline - Printer unreachable", but tapping a tile opens the printer fine
 

@@ -1,5 +1,7 @@
 # Moongate - Architecture
 
+> **Historical.** This page describes the first design (v0.1 / v0.2). The token and pairing sections in particular no longer apply. The current architecture is in [ARCHITECTURE.md](https://github.com/PEEKYPAUL/Moongate/blob/master/ARCHITECTURE.md).
+
 ## Overview
 
 Moongate has two components:
