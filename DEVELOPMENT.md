@@ -392,6 +392,22 @@ as a dialog. Posting is a commit to that file. Files under `docs/` never start
 an app build, so nothing is rebuilt or re-released. Allow a few minutes for
 GitHub's cache.
 
+**The easy way: Moongate Announce.** Double-click
+`tools/announce/Moongate-Announce.cmd` (Windows, needs the GitHub CLI `gh`
+installed and signed in). It lists the live messages, has a form with a live
+preview, checks the message, and commits the file for you. "Withdraw selected"
+removes a message. New messages start as **Test only**; untick it to post to
+everyone. `powershell -File tools/announce/Moongate-Announce.ps1 -SelfTest`
+runs its checks.
+
+**Trying a message first.** A message with `"test": true` shows only on a
+phone with tester mode on. To switch tester mode: open the dashboard menu and
+tap the version line at the bottom seven times quickly (a note at the foot of
+the screen confirms on or off). Turning it on checks for a message straight
+away.
+
+The file by hand:
+
 ```json
 {
   "messages": [
@@ -405,6 +421,7 @@ GitHub's cache.
       "until": "2027-01-15",
       "platforms": ["android", "ios"],
       "below_version": "0.9.89",
+      "test": true,
       "translations": { "de": { "title": "...", "body": "...", "button_label": "..." } }
     }
   ]
@@ -419,6 +436,8 @@ GitHub's cache.
 - `from` and `until` are `YYYY-MM-DD`, both days included. A date that cannot be
   read hides the message.
 - `below_version` reaches only apps older than that version.
+- `test` set to `true` limits the message to tester phones. Leave the key out
+  for a real message.
 - A missing translation falls back to the English text.
 - A message that is malformed is skipped. A file that is not valid JSON shows
   nothing to anyone, so check it before committing

@@ -1349,13 +1349,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: ref.watch(appVersionProvider).when(
-                data: (v) => Text(
-                  l.dashboardVersion(v),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.4),
+                // Seven quick taps on the version line switch announcement
+                // tester mode (see _onVersionTap); it looks unchanged.
+                data: (v) => GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _onVersionTap,
+                  child: Text(
+                    l.dashboardVersion(v),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.4),
+                    ),
                   ),
                 ),
                 loading: () => const SizedBox.shrink(),
@@ -1731,6 +1737,37 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     await _maybeShowDonationPrompt();
     await _maybeOfferTutorial();
     await _maybeShowPauseHint();
+    await _maybeShowAnnouncement();
+  }
+
+  int       _versionTaps = 0;
+  DateTime? _lastVersionTap;
+
+  /// Hidden switch for announcement tester mode: seven taps on the menu's
+  /// version line, each within two seconds of the last. A tester phone also
+  /// shows messages marked `"test": true`, which is how a message is tried on
+  /// a real phone before it goes to everyone. Turning it on closes the menu
+  /// and checks for a message straight away. English only, like the other
+  /// developer-facing texts.
+  Future<void> _onVersionTap() async {
+    final now  = DateTime.now();
+    final last = _lastVersionTap;
+    _versionTaps = (last != null && now.difference(last).inSeconds < 2)
+        ? _versionTaps + 1
+        : 1;
+    _lastVersionTap = now;
+    if (_versionTaps < 7) return;
+    _versionTaps = 0;
+    final on = !(await AnnouncementService.isTester());
+    await AnnouncementService.setTester(on);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(on
+          ? 'Announcement tester mode on: test messages show on this phone'
+          : 'Announcement tester mode off'),
+    ));
+    if (!on) return;
+    Navigator.of(context).maybePop();
     await _maybeShowAnnouncement();
   }
 

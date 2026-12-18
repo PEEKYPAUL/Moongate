@@ -25,9 +25,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///       "from": "2026-12-18", "until": "2027-01-15",        // optional, inclusive
 ///       "platforms": ["android", "ios"],   // optional
 ///       "below_version": "0.9.88",         // optional: only older apps
+///       "test": true,                      // optional: tester phones only
 ///       "translations": {"de": {"title": "...", "body": "...",
 ///                               "button_label": "..."}}     // optional
 ///     }]}
+///
+/// A message marked `"test": true` shows only on a phone with tester mode on
+/// (seven taps on the version line at the foot of the dashboard menu), so a
+/// message can be tried on a real phone before it is posted to everyone.
 ///
 /// A message that is malformed is skipped; a file that is malformed, missing
 /// or unreachable shows nothing. The rules are pure functions, unit-tested in
@@ -102,14 +107,17 @@ String? _httpsUrl(Object? raw) {
 /// this phone: the FIRST entry (the file is newest first) that is well
 /// formed, not in [seen], inside its dates on [today], meant for [platform]
 /// ('android' / 'ios') and, with `below_version`, for an app older than
-/// that. [languageCode] picks a translation when the entry carries one;
-/// each missing translated field falls back to the English one.
+/// that. A `"test": true` entry needs [tester]; anything else in `test`
+/// than false hides the entry from everyone else, so a typo never turns a
+/// test into a broadcast. [languageCode] picks a translation when the entry
+/// carries one; each missing translated field falls back to the English one.
 Announcement? pickAnnouncement(
   String fileText, {
   required String      platform,
   required String      appVersion,
   required DateTime    today,
   required Set<String> seen,
+  bool   tester       = false,
   String languageCode = 'en',
 }) {
   final Object? root;
@@ -132,6 +140,7 @@ Announcement? pickAnnouncement(
     var   body  = _text(e['body'], 1200);
     if (id == null || title == null || body == null) continue;
     if (seen.contains(id)) continue;
+    if (e.containsKey('test') && e['test'] != false && !tester) continue;
 
     // A date that is present but unreadable hides the message: a typo must
     // never turn a scheduled message into a permanent one.
@@ -200,6 +209,14 @@ class AnnouncementService {
   static const _url =
       'https://raw.githubusercontent.com/PEEKYPAUL/moongate/master/docs/announcements.json';
   static const _seenKey = 'announcements_seen';
+  static const _testerKey = 'announcement_tester';
+
+  /// Whether this phone also shows messages marked `"test": true`.
+  static Future<bool> isTester() async =>
+      (await SharedPreferences.getInstance()).getBool(_testerKey) ?? false;
+
+  static Future<void> setTester(bool on) async =>
+      (await SharedPreferences.getInstance()).setBool(_testerKey, on);
 
   /// The message to show now, or null (none, offline, bad file, timeout).
   static Future<Announcement?> next({required String languageCode}) async {
@@ -218,6 +235,7 @@ class AnnouncementService {
         appVersion:   (await PackageInfo.fromPlatform()).version,
         today:        DateTime.now(),
         seen:         (prefs.getStringList(_seenKey) ?? const <String>[]).toSet(),
+        tester:       prefs.getBool(_testerKey) ?? false,
         languageCode: languageCode,
       );
     } catch (_) {

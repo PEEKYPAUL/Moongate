@@ -34,6 +34,7 @@ const Map<String, String> _excluded = {
   'camera_hint_seen':           'one-time hint',
   'notif_pause_hint_seen':      'one-time hint',
   'announcements_seen':         'which announcements THIS device has shown',
+  'announcement_tester':        'hidden tester switch for THIS device',
   // Moment-to-moment controls, not preferences.
   'local_only_mode':            'a restore must never silently cut remote access',
   'print_notifications_paused': 'a restore must never silently pause alerts',

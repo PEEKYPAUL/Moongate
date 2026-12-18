@@ -12,6 +12,7 @@ Announcement? pick(
   String appVersion = '0.9.89',
   DateTime? today,
   Set<String> seen = const {},
+  bool tester = false,
   String languageCode = 'en',
 }) =>
     pickAnnouncement(text,
@@ -19,6 +20,7 @@ Announcement? pick(
         appVersion:   appVersion,
         today:        today ?? DateTime(2026, 12, 18),
         seen:         seen,
+        tester:       tester,
         languageCode: languageCode);
 
 const basic = {'id': 'a', 'title': 'Hello', 'body': 'World'};
@@ -113,6 +115,23 @@ void main() {
       expect(pick(text, appVersion: '0.10.0'), isNull);
       expect(pick(text, appVersion: 'garbage'), isNull);
       expect(pick(file([{...basic, 'below_version': 'soon'}])), isNull);
+    });
+  });
+
+  group('test messages', () {
+    final text = file([
+      {'id': 'trial', 'title': 't', 'body': 'b', 'test': true},
+      {'id': 'real', 'title': 'r', 'body': 'b'},
+    ]);
+    test('only a tester phone sees a test message', () {
+      expect(pick(text)!.id, 'real');
+      expect(pick(text, tester: true)!.id, 'trial');
+    });
+    test('test false is an ordinary message; a mistyped value stays hidden',
+        () {
+      expect(pick(file([{...basic, 'test': false}])), isNotNull);
+      expect(pick(file([{...basic, 'test': 'yes'}])), isNull);
+      expect(pick(file([{...basic, 'test': 'yes'}]), tester: true), isNotNull);
     });
   });
 
