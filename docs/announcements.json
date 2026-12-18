@@ -1,24 +1,5 @@
 {
     "messages":  [
-                     {
-                         "id":  "2026-12-18-tool-check-1624",
-                         "level":  "info",
-                         "title":  "Tool check",
-                         "body":  "Round trip from the desktop tool. Quotes \"like this\" \u0026 an apostrophe\u0027s fine.",
-                         "button":  {
-                                        "label":  "Open",
-                                        "url":  "https://github.com/PEEKYPAUL/Moongate"
-                                    },
-                         "from":  "2027-06-01",
-                         "platforms":  [
-                                           "android"
-                                       ],
-                         "test":  true,
-                         "translations":  {
-                                              "de":  {
-                                                         "title":  "Werkzeugtest"
-                                                     }
-                                          }
-                     }
+
                  ]
 }
