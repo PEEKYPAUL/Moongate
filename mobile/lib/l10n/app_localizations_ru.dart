@@ -2900,4 +2900,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get widgetStatus => 'Статус';
+
+  @override
+  String get announcementTagNews => 'Новости';
+
+  @override
+  String get announcementTagImportant => 'Важно';
 }

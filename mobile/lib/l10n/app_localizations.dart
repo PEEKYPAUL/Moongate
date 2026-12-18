@@ -5175,6 +5175,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Status'**
   String get widgetStatus;
+
+  /// Small label above an announcement dialog's title for an ordinary message from the developer.
+  ///
+  /// In en, this message translates to:
+  /// **'News'**
+  String get announcementTagNews;
+
+  /// Small label above an announcement dialog's title for a message the user should not miss.
+  ///
+  /// In en, this message translates to:
+  /// **'Important'**
+  String get announcementTagImportant;
 }
 
 class _AppLocalizationsDelegate

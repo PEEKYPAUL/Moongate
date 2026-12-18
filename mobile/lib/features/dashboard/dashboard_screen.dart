@@ -19,6 +19,7 @@ import '../../providers/dashboard_background_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/update_provider.dart';
 import '../../providers/version_provider.dart';
+import '../../services/announcement_service.dart';
 import '../../services/changelog_service.dart';
 import '../../services/ota_installer.dart';
 import '../../services/print_notification_service.dart';
@@ -38,6 +39,7 @@ import '../settings/icon_colour_control.dart';
 import '../tutorial/tutorial_anchors.dart';
 import '../tutorial/tutorial_controller.dart';
 import '../tutorial/tutorial_offer.dart';
+import 'announcement_dialog.dart';
 import 'feedback_sheet.dart';
 import 'printer_tile.dart';
 import 'single_printer_view.dart';
@@ -1347,13 +1349,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: ref.watch(appVersionProvider).when(
-                data: (v) => Text(
-                  l.dashboardVersion(v),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.4),
+                // Seven quick taps on the version line switch announcement
+                // tester mode (see _onVersionTap); it looks unchanged.
+                data: (v) => GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _onVersionTap,
+                  child: Text(
+                    l.dashboardVersion(v),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.4),
+                    ),
                   ),
                 ),
                 loading: () => const SizedBox.shrink(),
@@ -1729,6 +1737,57 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     await _maybeShowDonationPrompt();
     await _maybeOfferTutorial();
     await _maybeShowPauseHint();
+    await _maybeShowAnnouncement();
+  }
+
+  int       _versionTaps = 0;
+  DateTime? _lastVersionTap;
+
+  /// Hidden switch for announcement tester mode: seven taps on the menu's
+  /// version line, each within two seconds of the last. A tester phone also
+  /// shows messages marked `"test": true`, which is how a message is tried on
+  /// a real phone before it goes to everyone. Turning it on closes the menu
+  /// and checks for a message straight away. English only, like the other
+  /// developer-facing texts.
+  Future<void> _onVersionTap() async {
+    final now  = DateTime.now();
+    final last = _lastVersionTap;
+    _versionTaps = (last != null && now.difference(last).inSeconds < 2)
+        ? _versionTaps + 1
+        : 1;
+    _lastVersionTap = now;
+    if (_versionTaps < 7) return;
+    _versionTaps = 0;
+    final on = !(await AnnouncementService.isTester());
+    await AnnouncementService.setTester(on);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(on
+          ? 'Announcement tester mode on: test messages show on this phone'
+          : 'Announcement tester mode off'),
+    ));
+    if (!on) return;
+    Navigator.of(context).maybePop();
+    await _maybeShowAnnouncement();
+  }
+
+  /// v0.9.89: show the newest announcement this phone has not shown yet
+  /// (services/announcement_service.dart), once. Last in the cold-start
+  /// chain, so its download never holds up the other prompts, and skipped
+  /// while a walkthrough or the pause hint is on screen: it simply shows on
+  /// the next launch. Any way of closing the dialog counts as seen.
+  Future<void> _maybeShowAnnouncement() async {
+    if (!mounted) return;
+    if (ref.read(tutorialControllerProvider).active) return;
+    final language = Localizations.localeOf(context).languageCode;
+    final a = await AnnouncementService.next(languageCode: language);
+    if (a == null || !mounted) return;
+    if (ref.read(tutorialControllerProvider).active) return;
+    final openLink = await showAnnouncementDialog(context, a);
+    await AnnouncementService.markSeen(a.id);
+    final url = a.buttonUrl;
+    if (!openLink || url == null) return;
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   }
 
   static const _pauseHintSeenKey = 'notif_pause_hint_seen';

@@ -124,7 +124,7 @@ logger = logging.getLogger("moonraker.moongate")
 # Bumped on each release; surfaced in the /status response so the app's bug
 # reports show which plugin a Pi is actually running - the #1 triage blind spot
 # (an old plugin explains most "works on LAN / fails over tunnel" reports).
-MOONGATE_PLUGIN_VERSION = "0.6.34"
+MOONGATE_PLUGIN_VERSION = "0.6.35"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1788,11 +1788,14 @@ NGINX_SITES_DIRS = ("/etc/nginx/sites-enabled", "/etc/nginx/conf.d")
 
 # Checked in this order; a page's <title> decides first (Fluidd's page never
 # says "mainsail", but a Mainsail page can mention Fluidd further down).
-_FRONTEND_NAMES = ("mainsail", "fluidd", "octoprint")
+# 0.6.35: 0xUI (a Mainsail redesign, <title>0xUI</title>) comes first, because
+# its page describes itself as "based on Mainsail" and would otherwise be
+# listed as a second Mainsail and dropped behind the real one.
+_FRONTEND_NAMES = ("0xui", "mainsail", "fluidd", "octoprint")
 
 
 def classify_frontend(html: str) -> Optional[str]:
-    """'mainsail' | 'fluidd' | 'octoprint' from a root page, None for
+    """'0xui' | 'mainsail' | 'fluidd' | 'octoprint' from a root page, None for
     anything else (a camera's index, Moonraker's own 404 JSON, a bare
     nginx welcome page). The <title> decides when it names one; otherwise
     the first name the body mentions. Case-insensitive, like the app's own

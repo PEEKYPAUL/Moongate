@@ -2920,4 +2920,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get widgetStatus => 'Estado';
+
+  @override
+  String get announcementTagNews => 'Novedades';
+
+  @override
+  String get announcementTagImportant => 'Importante';
 }

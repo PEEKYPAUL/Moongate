@@ -863,5 +863,7 @@
   "widgetNoPrinters": "Nie sparowano jeszcze żadnej drukarki",
   "widgetUpdatedAt": "Zaktualizowano {n}",
   "widgetPoweredOff": "Wyłączona",
-  "widgetStatus": "Stan"
+  "widgetStatus": "Stan",
+  "announcementTagNews": "Nowości",
+  "announcementTagImportant": "Ważne"
 }

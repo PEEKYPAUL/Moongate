@@ -279,7 +279,10 @@ class PrinterStatusService {
       if (response.statusCode == 200) {
         final body = response.body.toLowerCase();
         String? detected;
-        if (body.contains('mainsail')) {
+        // 0xUI first: its page calls itself "based on Mainsail".
+        if (body.contains('0xui')) {
+          detected = '0xui';
+        } else if (body.contains('mainsail')) {
           detected = 'mainsail';
         } else if (body.contains('fluidd')) {
           detected = 'fluidd';

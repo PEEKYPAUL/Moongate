@@ -330,6 +330,7 @@ class _PrinterScreenState extends State<PrinterScreen>
     if (warm != null) {
       _webController = warm.controller;
       _webController!.setNavigationDelegate(_navDelegate());
+      applyWebUiTweaks(_webController!);
       _usingLan  = warm.usingLan;
       _tunnelUrl = warm.tunnelUrl;
       _baseUrl   = warm.baseUrl;
@@ -697,6 +698,8 @@ class _PrinterScreenState extends State<PrinterScreen>
           if (mounted) setState(() { _loading = true; _errorMsg = null; });
         },
         onPageFinished: (_) {
+          final c = _webController;
+          if (c != null) applyWebUiTweaks(c);
           if (mounted) setState(() => _loading = false);
         },
         // A 5xx on the main document is a SUCCESSFUL load to the WebView, so

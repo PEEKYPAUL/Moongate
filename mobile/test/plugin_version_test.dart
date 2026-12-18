@@ -24,8 +24,8 @@ void main() {
     });
   });
 
-  group('the 0.6.34 badge line this release ships', () {
-    test('everything before 0.6.34 nudges, 0.6.34+ does not', () {
+  group('the 0.6.35 badge line this release ships', () {
+    test('everything before 0.6.35 nudges, 0.6.35+ does not', () {
       expect(pluginVersionIsOutdated('0.6.22'), isTrue);
       expect(pluginVersionIsOutdated('0.6.24'), isTrue);
       expect(pluginVersionIsOutdated('0.6.26'), isTrue);
@@ -36,8 +36,9 @@ void main() {
       expect(pluginVersionIsOutdated('0.6.31'), isTrue);
       expect(pluginVersionIsOutdated('0.6.32'), isTrue);
       expect(pluginVersionIsOutdated('0.6.33'), isTrue);
-      expect(pluginVersionIsOutdated('0.6.34'), isFalse);
+      expect(pluginVersionIsOutdated('0.6.34'), isTrue);
       expect(pluginVersionIsOutdated('0.6.35'), isFalse);
+      expect(pluginVersionIsOutdated('0.6.36'), isFalse);
     });
   });
 }

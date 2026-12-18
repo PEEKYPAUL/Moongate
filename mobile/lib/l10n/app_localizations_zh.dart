@@ -2732,4 +2732,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get widgetStatus => '状态';
+
+  @override
+  String get announcementTagNews => '新消息';
+
+  @override
+  String get announcementTagImportant => '重要';
 }
