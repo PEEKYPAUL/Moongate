@@ -24,3 +24,7 @@ pubspec.yaml text eol=lf
 *.ico binary
 *.ttf binary
 *.otf binary
+
+# Windows tools: CRLF so cmd.exe and PowerShell 5.1 read them as written
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

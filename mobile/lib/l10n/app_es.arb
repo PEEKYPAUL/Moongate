@@ -863,5 +863,7 @@
   "widgetNoPrinters": "Aún no hay impresoras emparejadas",
   "widgetUpdatedAt": "Actualizado {n}",
   "widgetPoweredOff": "Apagada",
-  "widgetStatus": "Estado"
+  "widgetStatus": "Estado",
+  "announcementTagNews": "Novedades",
+  "announcementTagImportant": "Importante"
 }

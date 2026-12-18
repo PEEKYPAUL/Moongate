@@ -863,5 +863,7 @@
   "widgetNoPrinters": "Принтеры ещё не подключены",
   "widgetUpdatedAt": "Обновлено {n}",
   "widgetPoweredOff": "Выключен",
-  "widgetStatus": "Статус"
+  "widgetStatus": "Статус",
+  "announcementTagNews": "Новости",
+  "announcementTagImportant": "Важно"
 }
