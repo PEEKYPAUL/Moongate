@@ -119,6 +119,8 @@ String frontendDisplayName(String type) => switch (type) {
 String? frontendMarkAsset(String type) => switch (type) {
       'mainsail' => 'assets/icons/mainsail_mark.svg',
       'fluidd'   => 'assets/icons/fluidd_mark.svg',
+      // Moongate's own drawing (a slashed zero and an x), not 0xUI's logo.
+      '0xui'     => 'assets/icons/zeroxui_mark.svg',
       _          => null,
     };
 

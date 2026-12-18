@@ -168,9 +168,10 @@ void main() {
       expect(effectiveUiType(printer(), null), isNull);
     });
 
-    test('marks exist for the two UIs we ship logos for', () {
+    test('marks exist for the three UIs we ship one for', () {
       expect(frontendMarkAsset('mainsail'), isNotNull);
       expect(frontendMarkAsset('fluidd'), isNotNull);
+      expect(frontendMarkAsset('0xui'), 'assets/icons/zeroxui_mark.svg');
       expect(frontendMarkAsset('octoprint'), isNull);
     });
   });
