@@ -2,6 +2,12 @@
 
 What changed in each Moongate release, newest first, in plain language. The full technical write-up of every change is in the pull request that shipped it (linked from each GitHub release) and in the commit history.
 
+## v0.9.88
+
+- 0xUI support: a printer that serves 0xUI beside Mainsail or Fluidd now lists it on the printer page's switch button, at home and away (needs plugin 0.6.35)
+- Pairing: a clear message when too many wrong codes have been tried
+- Update badge now nudges for plugin 0.6.35
+
 ## v0.9.87
 
 - Security hardening: the app now sends its access token inside the request instead of in the web address, so it stays out of the printer's logs (the status check needs plugin 0.6.34)

@@ -1033,6 +1033,7 @@ class _SinglePrinterViewState extends ConsumerState<SinglePrinterView>
     final web     = switch (_uiType) {
       'mainsail' => 'Mainsail',
       'fluidd'   => 'Fluidd',
+      '0xui'     => '0xUI',
       _          => l.singleWebInterface,
     };
     return _anchor(

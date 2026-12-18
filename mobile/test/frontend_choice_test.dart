@@ -156,6 +156,7 @@ void main() {
       expect(frontendDisplayName('mainsail'), 'Mainsail');
       expect(frontendDisplayName('fluidd'), 'Fluidd');
       expect(frontendDisplayName('octoprint'), 'OctoPrint');
+      expect(frontendDisplayName('0xui'), '0xUI');
       expect(frontendDisplayName('klipperscreen'), 'Klipperscreen');
     });
 

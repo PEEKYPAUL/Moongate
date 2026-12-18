@@ -110,6 +110,7 @@ String frontendDisplayName(String type) => switch (type) {
       'mainsail'  => 'Mainsail',
       'fluidd'    => 'Fluidd',
       'octoprint' => 'OctoPrint',
+      '0xui'      => '0xUI',
       _ => type.isEmpty ? type : type[0].toUpperCase() + type.substring(1),
     };
 

@@ -1,5 +1,13 @@
 [
   {
+    "version": "v0.9.88",
+    "bullets": [
+      "0xUI support: a printer that serves 0xUI beside Mainsail or Fluidd now lists it on the printer page's switch button, at home and away (needs plugin 0.6.35)",
+      "Pairing: a clear message when too many wrong codes have been tried",
+      "Update badge now nudges for plugin 0.6.35"
+    ]
+  },
+  {
     "version": "v0.9.87",
     "bullets": [
       "Security hardening: the app now sends its access token inside the request instead of in the web address, so it stays out of the printer's logs (the status check needs plugin 0.6.34)",

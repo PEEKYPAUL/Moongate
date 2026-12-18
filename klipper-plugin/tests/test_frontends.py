@@ -44,6 +44,11 @@ FLUIDD_INDEX = """<!DOCTYPE html><html><head><meta charset="UTF-8">
 OCTOPRINT_INDEX = """<html><head><title>OctoPrint Login</title></head><body>
 <div id="loginform">OctoPrint</div></body></html>"""
 
+# The real 0xUI v1.2.0 head: the title names it, the description says Mainsail.
+ZEROXUI_INDEX = """<!doctype html><html lang="en"><head><meta charset="utf-8" />
+<title>0xUI</title><meta name="description" content="0xUI is a web interface
+for Klipper, based on Mainsail." /></head><body><div id="app"></div></body></html>"""
+
 CAMERA_INDEX = """<html><head><title>go2rtc</title></head><body>
 <a href="stream.html?src=camera">camera</a></body></html>"""
 
@@ -54,6 +59,22 @@ def test_classify_by_title(mod):
     assert mod.classify_frontend(MAINSAIL_INDEX) == "mainsail"
     assert mod.classify_frontend(FLUIDD_INDEX) == "fluidd"
     assert mod.classify_frontend(OCTOPRINT_INDEX) == "octoprint"
+
+
+def test_classify_0xui_is_not_mainsail(mod):
+    # 0.6.35: its page mentions Mainsail, yet it is its own interface.
+    assert mod.classify_frontend(ZEROXUI_INDEX) == "0xui"
+    # Title stripped (a minified build): the body still names 0xUI first.
+    assert mod.classify_frontend(
+        '<meta content="0xUI, based on Mainsail">') == "0xui"
+    # Beside a real Mainsail both are kept, each on its own port.
+    assert mod.pick_frontends([(80, "mainsail"), (82, "0xui")]) == [
+        {"type": "mainsail", "port": 80},
+        {"type": "0xui",     "port": 82},
+    ]
+    assert mod.frontend_upstream(
+        "0xui", {"mainsail": 80, "0xui": 82}, "http://127.0.0.1:80"
+    ) == "http://127.0.0.1:82"
 
 
 def test_classify_title_wins_over_body_mentions(mod):
