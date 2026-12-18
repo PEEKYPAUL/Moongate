@@ -19,6 +19,7 @@ import '../../providers/dashboard_background_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/update_provider.dart';
 import '../../providers/version_provider.dart';
+import '../../services/announcement_service.dart';
 import '../../services/changelog_service.dart';
 import '../../services/ota_installer.dart';
 import '../../services/print_notification_service.dart';
@@ -38,6 +39,7 @@ import '../settings/icon_colour_control.dart';
 import '../tutorial/tutorial_anchors.dart';
 import '../tutorial/tutorial_controller.dart';
 import '../tutorial/tutorial_offer.dart';
+import 'announcement_dialog.dart';
 import 'feedback_sheet.dart';
 import 'printer_tile.dart';
 import 'single_printer_view.dart';
@@ -1729,6 +1731,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     await _maybeShowDonationPrompt();
     await _maybeOfferTutorial();
     await _maybeShowPauseHint();
+    await _maybeShowAnnouncement();
+  }
+
+  /// v0.9.89: show the newest announcement this phone has not shown yet
+  /// (services/announcement_service.dart), once. Last in the cold-start
+  /// chain, so its download never holds up the other prompts, and skipped
+  /// while a walkthrough or the pause hint is on screen: it simply shows on
+  /// the next launch. Any way of closing the dialog counts as seen.
+  Future<void> _maybeShowAnnouncement() async {
+    if (!mounted) return;
+    if (ref.read(tutorialControllerProvider).active) return;
+    final language = Localizations.localeOf(context).languageCode;
+    final a = await AnnouncementService.next(languageCode: language);
+    if (a == null || !mounted) return;
+    if (ref.read(tutorialControllerProvider).active) return;
+    final openLink = await showAnnouncementDialog(context, a);
+    await AnnouncementService.markSeen(a.id);
+    final url = a.buttonUrl;
+    if (!openLink || url == null) return;
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   }
 
   static const _pauseHintSeenKey = 'notif_pause_hint_seen';

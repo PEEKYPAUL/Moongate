@@ -863,5 +863,7 @@
   "widgetNoPrinters": "Noch keine Drucker gekoppelt",
   "widgetUpdatedAt": "Aktualisiert {n}",
   "widgetPoweredOff": "Ausgeschaltet",
-  "widgetStatus": "Status"
+  "widgetStatus": "Status",
+  "announcementTagNews": "Neuigkeiten",
+  "announcementTagImportant": "Wichtig"
 }

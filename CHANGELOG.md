@@ -2,6 +2,11 @@
 
 What changed in each Moongate release, newest first, in plain language. The full technical write-up of every change is in the pull request that shipped it (linked from each GitHub release) and in the commit history.
 
+## v0.9.89
+
+- Messages from the developer: when there is news that matters (a planned pause, an update you need), the app shows it once as a short dialog when you open it
+- The app now downloads one small public file from GitHub at start to look for those messages; nothing about you or your printers is sent (privacy policy updated)
+
 ## v0.9.87
 
 - Security hardening: the app now sends its access token inside the request instead of in the web address, so it stays out of the printer's logs (the status check needs plugin 0.6.34)

@@ -384,6 +384,51 @@ For this to work the Pi's clone must carry tags. `install.sh` uses a **blobless*
 
 ---
 
+## Posting a message to every user (announcements)
+
+Since v0.9.89 the app downloads `docs/announcements.json` from `master` when the
+dashboard opens and shows the newest message the phone has not shown yet, once,
+as a dialog. Posting is a commit to that file. Files under `docs/` never start
+an app build, so nothing is rebuilt or re-released. Allow a few minutes for
+GitHub's cache.
+
+```json
+{
+  "messages": [
+    {
+      "id": "2026-12-example",
+      "level": "info",
+      "title": "Short heading",
+      "body": "A few plain sentences.",
+      "button": { "label": "Read more", "url": "https://github.com/PEEKYPAUL/Moongate/releases" },
+      "from": "2026-12-18",
+      "until": "2027-01-15",
+      "platforms": ["android", "ios"],
+      "below_version": "0.9.89",
+      "translations": { "de": { "title": "...", "body": "...", "button_label": "..." } }
+    }
+  ]
+}
+```
+
+- Only `id`, `title` and `body` are required. Newest message first.
+- `id` is what a phone remembers: reuse one and nobody who saw it sees the new
+  text; change it and everyone sees the message again.
+- `level` is `info` (label "News") or `important`. It changes the label only.
+- `button.url` must start with `https://`, otherwise the button is left out.
+- `from` and `until` are `YYYY-MM-DD`, both days included. A date that cannot be
+  read hides the message.
+- `below_version` reaches only apps older than that version.
+- A missing translation falls back to the English text.
+- A message that is malformed is skipped. A file that is not valid JSON shows
+  nothing to anyone, so check it before committing
+  (`python -m json.tool docs/announcements.json`).
+- To withdraw a message, delete its entry. Apps older than v0.9.89 never read
+  the file.
+
+The rules live in `mobile/lib/services/announcement_service.dart`, with tests in
+`mobile/test/announcement_test.dart`.
+
 ## Coding conventions
 
 ### Updating Klipper completion metadata

@@ -2902,4 +2902,10 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get widgetStatus => 'Stan';
+
+  @override
+  String get announcementTagNews => 'Nowości';
+
+  @override
+  String get announcementTagImportant => 'Ważne';
 }

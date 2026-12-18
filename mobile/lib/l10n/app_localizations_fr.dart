@@ -2926,4 +2926,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get widgetStatus => 'État';
+
+  @override
+  String get announcementTagNews => 'Nouveautés';
+
+  @override
+  String get announcementTagImportant => 'Important';
 }

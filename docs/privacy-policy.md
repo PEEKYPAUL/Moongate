@@ -111,11 +111,14 @@ and none of these are advertising or data-broker services:
 - **Apple Push Notification service** - delivers print notifications to your
   iPhone (only if you enable notifications). The notification content is limited
   to your printer's name and print status.
-- **GitHub** - on the **Android early-access (APK) build only**, the app fetches
-  a small file to check whether a newer version is available; this reveals your
-  device's IP address to GitHub as part of an ordinary web request. (The Google
-  Play and App Store builds update through their store and never perform this
-  check.)
+- **GitHub** - when the app opens it downloads a small public file from GitHub
+  to see whether the developer has posted a message for users (all builds). On
+  the **Android early-access (APK) build only**, it also fetches a small file to
+  check whether a newer version is available. Each of these reveals your
+  device's IP address to GitHub as part of an ordinary web request; nothing
+  about you, your account or your printers is sent with it. (The Google Play
+  and App Store builds update through their store and never perform the
+  version check.)
 
 These providers may process and store data on servers located in other
 countries, including outside your own. Where this involves transferring personal

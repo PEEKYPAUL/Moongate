@@ -863,5 +863,7 @@
   "widgetNoPrinters": "尚未配对打印机",
   "widgetUpdatedAt": "更新于 {n}",
   "widgetPoweredOff": "已关机",
-  "widgetStatus": "状态"
+  "widgetStatus": "状态",
+  "announcementTagNews": "新消息",
+  "announcementTagImportant": "重要"
 }
