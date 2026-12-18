@@ -1,0 +1,15 @@
+{
+  "messages": [
+    {
+      "id": "test-2026-12-18",
+      "level": "info",
+      "title": "Test message",
+      "body": "This is a test of Moongate announcements. If you can read this, the dialog works. It shows once and expires on 19 December.",
+      "button": { "label": "Open GitHub", "url": "https://github.com/PEEKYPAUL/Moongate" },
+      "until": "2026-12-19",
+      "translations": {
+        "de": { "title": "Testnachricht", "body": "Dies ist ein Test der Moongate-Mitteilungen.", "button_label": "GitHub öffnen" }
+      }
+    }
+  ]
+}
