@@ -61,7 +61,10 @@
 /// can send its access token in the request body instead of the URL
 /// (services/plugin_request.dart, kStatusPostMinPlugin). An older plugin
 /// answers that POST with 405 and is then asked the old way.
-const String kCurrentPluginVersion = '0.6.34';
+///
+/// 0.6.35 (v0.9.88) lists 0xUI (a Mainsail redesign) as its own interface in
+/// `frontends`; before it the probe filed a 0xUI page under Mainsail.
+const String kCurrentPluginVersion = '0.6.35';
 
 /// True when [reported] is an older plugin version than
 /// [kCurrentPluginVersion]. A null/empty [reported] is a pre-v0.6.4 plugin

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Moongate's own mark for the 0xUI interface: a slashed zero and an x, drawn from scratch for this app (not 0xUI's logo, nothing taken from that project). Strokes only, so the app tints it. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="5" y="8" width="17" height="32" rx="8.5" stroke-width="4"/>
+  <path d="M10 30.5 17 17.5" stroke-width="3"/>
+  <path d="M29 22 43 40M43 22 29 40" stroke-width="4"/>
+</svg>
