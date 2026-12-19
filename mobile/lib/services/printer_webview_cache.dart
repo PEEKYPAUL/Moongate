@@ -70,6 +70,14 @@ WebViewController createWebViewController() {
   final platform = controller.platform;
   if (platform is AndroidWebViewController) {
     platform.setMediaPlaybackRequiresUserGesture(false);
+    // v0.9.90: Android's WebView multiplies page text by the phone's system
+    // font size; Chrome does not on a mobile page. The text grew but the
+    // page width did not, so on a phone set above the default size a web
+    // interface came out wider than the screen (0xUI: controls cut off at
+    // the right, its pinned bottom tabs stretched and sliding away). Pin
+    // the zoom so a page lays out as it does in the browser. iOS needs
+    // nothing: WKWebView does not scale pages by Dynamic Type.
+    platform.setTextZoom(100);
   }
   return controller;
 }
