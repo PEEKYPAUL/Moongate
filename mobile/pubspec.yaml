@@ -21,7 +21,7 @@ dependencies:
   intl: 0.20.3
 
   # Networking
-  http: ^1.2.0
+  http: ^1.7.0
 
   # Detects whether the phone is on Wi-Fi or mobile data, so the dashboard can
   # use the faster "local" camera-feed rate on Wi-Fi (even when reaching a
@@ -33,7 +33,7 @@ dependencies:
   # v0.3.0 routes every printer call through Supabase: app signs in
   # anonymously, gets a JWT, calls /printer-access to fetch the current
   # tunnel URL + a short-lived EdDSA access token, then hits the Pi.
-  supabase_flutter: ^2.18.3
+  supabase_flutter: ^2.18.5
 
   # Secure storage (token / pairing data)
   flutter_secure_storage: ^9.0.0
@@ -41,7 +41,7 @@ dependencies:
   # QR code scanning (pairing screen).
   # 7.x rewrites the Android start path - fixes the `analysis.resolutionInfo!!`
   # NPE in 5.x that fired on Samsung One UI as `genericError / NPE getClass()`.
-  mobile_scanner: ^7.5.0
+  mobile_scanner: ^7.5.1
 
   # State management + navigation
   flutter_riverpod: ^2.5.0
@@ -102,7 +102,7 @@ dependencies:
   # Custom dashboard background: copy the user-picked image into the app's
   # documents directory so it persists across launches (file_picker only hands
   # back a cache path the OS may evict). Path lookup only, no permissions.
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
 
   # App lock: biometric (fingerprint/face) prompt. MainActivity already
   # extends FlutterFragmentActivity, which local_auth requires on Android,
@@ -122,7 +122,7 @@ dependencies:
   # Masonry dashboard grid (MasonryGridView): lets full webcam tiles and compact
   # (webcam-hidden) tiles each take their natural height and pack the columns
   # tightly, instead of one uniform cell size for every tile.
-  flutter_staggered_grid_view: ^0.7.0
+  flutter_staggered_grid_view: ^0.8.0
 
   # Drag-to-reorder the printer tiles directly on the dashboard (manual-order
   # mode). The built-in ReorderableListView is single-axis only; this pure-Dart
@@ -141,7 +141,7 @@ dependencies:
   # Glance widget (android/.../MoongateWidget.kt) renders it. The refresh glyph
   # runs a Dart one-shot poll via registerInteractivityCallback. iOS has no
   # widget yet, but the snapshot feed is written once for a WidgetKit twin.
-  home_widget: ^0.10.0
+  home_widget: ^0.11.0
 
 dev_dependencies:
   flutter_test:
