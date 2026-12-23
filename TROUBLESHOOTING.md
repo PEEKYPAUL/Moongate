@@ -356,6 +356,14 @@ From **v0.9.84** with **plugin 0.6.32**, the printer page gets a button first in
 - **0xUI's own top bar (logo, printer name, stop, bell, settings, power) is missing in the app.** That is on purpose. Inside the app that bar sat part-way down the page and covered the controls, so Moongate hides it. Use the app's own controls, or open 0xUI in a browser for its settings.
 - **Running 0xUI beside Mainsail** (rather than in Mainsail's place): give it its own folder and its own nginx site on another port, the same way a second Fluidd is set up. The two share their saved layout and settings in Moonraker, so a change made in one can show in the other.
 
+## The web interface looks bigger in the app than in a browser, or runs off the side of the screen (Android, fixed in v0.9.90)
+
+Up to v0.9.89 on Android, Mainsail, Fluidd and 0xUI inside the app followed the phone's **font size** setting: with the phone set above the default size the page text grew but the page did not get any narrower to make room, so controls could be cut off at the right. In 0xUI the bottom tab bar could also be cut off or slide away, most often on the height map page. The same page in Chrome looked fine.
+
+- **Update the app to v0.9.90 or newer.** Pages in the app now lay out as they do in a browser, whatever the phone's font size.
+- **Text too small afterwards?** Pinch to zoom still works on the page.
+- **iPhone** was never affected.
+
 ## A message from the developer appeared when I opened the app (v0.9.89+)
 
 Moongate can show a short message from its developer, for example about a planned pause in remote access or an update you need. It appears once, a few seconds after the dashboard opens, with a **Got it** button and sometimes a link.
