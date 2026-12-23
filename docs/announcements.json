@@ -1,10 +1,5 @@
 {
     "messages":  [
-                     {
-                         "id":  "2026-12-18-test-announcement-2133",
-                         "level":  "important",
-                         "title":  "Test Announcement",
-                         "body":  "Hello guys, \r\n\r\nThis is just a test announcement. If you\u0027re prompted to update any plugins on your dashboard, please go ahead and do so right away!\r\n\r\nThanks for supporting Moongate!"
-                     }
+
                  ]
 }
