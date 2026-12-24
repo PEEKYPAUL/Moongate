@@ -1,5 +1,10 @@
 {
     "messages":  [
-
+                     {
+                         "id":  "2026-12-24-merry-christmas-2131",
+                         "level":  "info",
+                         "title":  "Merry Christmas!",
+                         "body":  "Wishing you all a wonderful Christmas filled with love, laughter, happiness\r\n\r\nMy awful Christmas joke of the year..\r\n\r\nWhy did Santa buy a 3D printer?\r\n\r\nBecause the elves were demanding better working conditions and he needed to outsource the presents!"
+                     }
                  ]
 }
